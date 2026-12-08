@@ -1,0 +1,30 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-base text-primarytext font-sans antialiased; }
+
+/* Custom Scrollbar Luxury */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #111114; }
+::-webkit-scrollbar-thumb { background: #2B2927; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #D4AF65; }
+
+/* Card & Controls */
+.lux-card { @apply bg-card border border-borderdark rounded-xl shadow-xl; }
+.lux-input { @apply bg-elevated border border-borderdark text-primarytext text-sm rounded-lg focus:ring-1 focus:ring-gold focus:border-gold block w-full px-3.5 py-2.5 placeholder:text-muted transition-colors; }
+.lux-label { @apply block mb-1.5 text-xs font-semibold uppercase tracking-wider text-secondarytext; }
+.btn-gold { @apply bg-gold hover:bg-gold-dark text-black font-semibold rounded-lg text-sm px-5 py-2.5 transition-all duration-200 shadow-lg shadow-gold/10 inline-flex items-center justify-center gap-1.5; }
+.btn-dark { @apply bg-elevated hover:bg-[#25252b] border border-borderdark text-primarytext font-medium rounded-lg text-sm px-5 py-2.5 transition-all inline-flex items-center justify-center gap-1.5; }
+
+/* Table */
+.lux-table { @apply w-full border-collapse; }
+.lux-table th { @apply text-[11px] uppercase tracking-wider text-secondarytext bg-secondary/90 px-5 py-3.5 border-b border-borderdark text-left font-semibold whitespace-nowrap; }
+.lux-table td { @apply px-5 py-3.5 text-sm text-primarytext border-b border-borderdark/50 align-middle; }
+.lux-table tbody tr { @apply hover:bg-elevated/50 transition-colors; }
+.lux-table tbody tr:last-child td { @apply border-b-0; }
+
+/* Sidebar Active */
+.sidebar-link { @apply flex items-center gap-3 px-4 py-3 text-sm font-medium text-secondarytext rounded-lg hover:bg-elevated hover:text-primarytext transition-all duration-200; }
+.sidebar-link.active { @apply bg-gradient-to-r from-gold/15 to-transparent text-gold-light border-l-2 border-gold; border-radius: 0 8px 8px 0; }

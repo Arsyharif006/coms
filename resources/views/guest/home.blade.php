@@ -1,0 +1,440 @@
+@extends('guest.layout')
+@section('title', 'COMS Luxury Cinema — Sedang Tayang & Jadwal Film')
+
+@section('content')
+@php
+    $heroMovies = $nowShowing->count() ? $nowShowing->take(4) : $comingSoon->take(4);
+    $allGenres = $nowShowing->merge($comingSoon)
+        ->pluck('genre')
+        ->filter()
+        ->flatMap(fn ($g) => array_map('trim', explode(',', $g)))
+        ->filter()
+        ->unique()
+        ->sort()
+        ->values();
+@endphp
+
+{{-- ============ HERO SPOTLIGHT (CINÉPOLIS / XXI STYLE) ============ --}}
+<section class="relative overflow-hidden border-b border-borderdark bg-[#09090B]">
+    @if($heroMovies->count())
+        @foreach($heroMovies as $idx => $hero)
+        <div class="hero-slide {{ $idx === 0 ? '' : 'hidden' }}" data-hero-index="{{ $idx }}">
+            {{-- Blurred Poster Backdrop --}}
+            <div class="absolute inset-0 pointer-events-none">
+                <img src="{{ $hero->poster_url }}" alt="" class="w-full h-full object-cover opacity-20 blur-2xl scale-110">
+                <div class="absolute inset-0 bg-gradient-to-r from-[#0B0B0D] via-[#0B0B0D]/90 to-[#0B0B0D]/60"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-[#0B0B0D] via-transparent to-[#0B0B0D]/50"></div>
+            </div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-7 pb-12 sm:pt-10 sm:pb-16 md:py-16 relative">
+                <div class="grid md:grid-cols-[1fr,260px] lg:grid-cols-[1fr,300px] gap-6 md:gap-8 items-center">
+                    {{-- Left Info --}}
+                    <div class="space-y-3.5 sm:space-y-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.25em] px-2.5 sm:px-3 py-1 rounded-full bg-gold text-black">
+                                {{ $hero->status === 'now_showing' ? 'Sedang Tayang' : 'Segera Tayang' }}
+                            </span>
+                            @if($hero->age_rating)
+                            <span class="text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full bg-elevated border border-borderdark text-primarytext">
+                                {{ $hero->age_rating }}
+                            </span>
+                            @endif
+                            <span class="text-[11px] sm:text-xs text-secondarytext">{{ $hero->genre }} • {{ $hero->duration }} Menit</span>
+                        </div>
+
+                        <h1 class="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.15] text-primarytext">
+                            {{ $hero->title }}
+                        </h1>
+
+                        @if($hero->synopsis)
+                        <p class="text-sm sm:text-base text-secondarytext max-w-2xl leading-relaxed line-clamp-3">
+                            {{ $hero->synopsis }}
+                        </p>
+                        @endif
+
+                        @if($hero->showtimes->count())
+                        <div class="pt-1">
+                            <p class="text-[11px] uppercase tracking-widest text-muted mb-2">Jadwal Terdekat</p>
+                            <div class="flex flex-wrap gap-2">
+                                @foreach($hero->showtimes->take(4) as $s)
+                                <a href="{{ route('guest.movie', $hero) }}"
+                                   class="px-3 py-1.5 rounded-lg bg-elevated/90 border border-borderdark hover:border-gold/60 text-xs font-mono text-primarytext transition">
+                                    <span class="text-gold font-bold">{{ substr($s->start_time, 0, 5) }}</span>
+                                    <span class="text-muted mx-1">•</span>
+                                    <span>{{ $s->studio->name ?? 'Studio' }}</span>
+                                </a>
+                                @endforeach
+                            </div>
+                        </div>
+                        @endif
+
+                        <div class="flex flex-col sm:flex-row flex-wrap gap-2.5 sm:gap-3 pt-2">
+                            <a href="{{ route('guest.movie', $hero) }}" class="btn-gold w-full sm:w-auto !py-2.5 sm:!py-3 !px-5 sm:!px-7 text-xs sm:text-sm inline-flex items-center justify-center gap-2">
+                                <span>Lihat Detail &amp; Jadwal</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </a>
+                            <a href="{{ route('guest.index') }}" class="btn-dark w-full sm:w-auto !py-2.5 sm:!py-3 !px-5 sm:!px-6 text-xs sm:text-sm inline-flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+                                </svg>
+                                <span>Cek Tiket &amp; Kursi</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    {{-- Right Poster --}}
+                    <a href="{{ route('guest.movie', $hero) }}" class="hidden md:block group">
+                        <div class="aspect-[2/3] rounded-2xl overflow-hidden border border-gold/30 shadow-2xl shadow-black/70 bg-elevated relative">
+                            <img src="{{ $hero->poster_url }}" alt="{{ $hero->title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition flex items-end p-4">
+                                <span class="text-xs font-semibold text-gold">Klik untuk detail film →</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+        @endforeach
+
+        {{-- Hero Switcher Dots / Thumbnails --}}
+        @if($heroMovies->count() > 1)
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-10 relative z-10 -mt-6">
+            <div class="flex items-center gap-2.5 overflow-x-auto pb-1">
+                <span class="text-[11px] uppercase tracking-widest text-muted mr-1 shrink-0">Sorotan:</span>
+                @foreach($heroMovies as $idx => $hero)
+                <button type="button"
+                        class="hero-dot px-3 py-1.5 rounded-lg text-xs font-medium border transition shrink-0 {{ $idx === 0 ? 'bg-gold/15 border-gold text-gold' : 'bg-elevated/80 border-borderdark text-secondarytext hover:text-primarytext' }}"
+                        data-target="{{ $idx }}">
+                    {{ \Illuminate\Support\Str::limit($hero->title, 24) }}
+                </button>
+                @endforeach
+            </div>
+        </div>
+        @endif
+    @else
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-16 relative">
+            <p class="text-gold text-xs tracking-[0.3em] uppercase font-semibold">Nonton Film Favorit Anda</p>
+            <h1 class="text-3xl md:text-5xl font-bold mt-3 leading-tight">Sensasi Bioskop Mewah<br>di COMS Luxury Cinema</h1>
+            <p class="text-secondarytext mt-3 max-w-xl text-sm md:text-base">Pilih film, jadwal, dan cek ketersediaan kursi Anda dengan mudah.</p>
+            <div class="flex gap-3 mt-6">
+                <a href="{{ route('guest.index') }}" class="btn-gold !py-3 !px-7">Cek Tiket Saya</a>
+            </div>
+        </div>
+    @endif
+</section>
+
+{{-- ============ QUICK BAR: CARI FILM & LACAK TIKET ============ --}}
+<div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <section class="-mt-6 relative z-20 lux-card p-4 sm:p-5 bg-[#141418]/95 backdrop-blur-xl border-borderdark shadow-2xl">
+        <div class="grid lg:grid-cols-[1fr,auto,1fr] gap-4 items-center">
+            {{-- Filter Film --}}
+            <div class="relative">
+                <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input type="text" id="movie-search-input"
+                       placeholder="Cari judul film atau genre..."
+                       class="lux-input !pl-10 !py-2.5 bg-elevated/80">
+            </div>
+
+            <div class="hidden lg:block w-px h-8 bg-borderdark"></div>
+
+            {{-- Quick Cek Tiket --}}
+            <form method="GET" action="{{ route('guest.index') }}" class="flex flex-col sm:flex-row gap-2">
+                <div class="relative flex-1">
+                    <svg class="w-4 h-4 text-gold absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+                    </svg>
+                    <input type="text" name="code" placeholder="Kode struk: TRX-..."
+                           class="lux-input !pl-10 !py-2.5 text-xs sm:text-sm font-mono uppercase bg-elevated/80" autocomplete="off" spellcheck="false">
+                </div>
+                <button type="submit" class="btn-gold w-full sm:w-auto !py-2.5 !px-5 text-xs sm:text-sm shrink-0">Cek Kursi</button>
+            </form>
+        </div>
+
+        {{-- Genre Pills --}}
+        @if($allGenres->count())
+        <div class="flex items-center gap-2 overflow-x-auto pt-3.5 mt-3.5 border-t border-borderdark/70 pb-0.5">
+            <span class="text-[11px] uppercase tracking-wider text-muted shrink-0">Genre:</span>
+            <button type="button" class="genre-pill px-3 py-1 rounded-full text-xs font-semibold bg-gold text-black transition shrink-0" data-genre="all">Semua</button>
+            @foreach($allGenres as $genre)
+            <button type="button" class="genre-pill px-3 py-1 rounded-full text-xs font-medium bg-elevated border border-borderdark text-secondarytext hover:text-gold hover:border-gold/40 transition shrink-0" data-genre="{{ strtolower($genre) }}">
+                {{ $genre }}
+            </button>
+            @endforeach
+        </div>
+        @endif
+    </section>
+
+    {{-- ============ NOW SHOWING ============ --}}
+    @if($nowShowing->count())
+    <section id="now-showing" class="pt-12 scroll-mt-20">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-6 rounded-full bg-gold"></span>
+                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Sedang Tayang</h2>
+                </div>
+                <p class="text-sm text-muted mt-1 ml-3.5">Klik poster film untuk melihat sinopsis lengkap &amp; jadwal studio</p>
+            </div>
+            <span class="text-xs text-gold font-semibold bg-gold/10 border border-gold/30 px-3.5 py-1.5 rounded-full">
+                {{ $nowShowing->count() }} Film Tersedia
+            </span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 sm:gap-6">
+            @foreach($nowShowing as $m)
+            @php
+                $studioTypes = $m->showtimes->pluck('studio.studio_type')->filter()->unique()->values();
+            @endphp
+            <a href="{{ route('guest.movie', $m) }}"
+               class="movie-card group lux-card overflow-hidden flex flex-col hover:border-gold/60 hover:-translate-y-1 transition-all duration-300"
+               data-title="{{ strtolower($m->title) }}"
+               data-genre="{{ strtolower($m->genre ?? '') }}">
+                {{-- Poster --}}
+                <div class="aspect-[2/3] bg-elevated relative overflow-hidden">
+                    <img src="{{ $m->poster_url }}" alt="{{ $m->title }}"
+                         class="w-full h-full object-cover group-hover:scale-105 transition duration-500" loading="lazy">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#17171B] via-transparent to-black/30"></div>
+
+                    {{-- Top Badges --}}
+                    <div class="absolute top-3 left-3 right-3 flex justify-between items-start gap-2">
+                        @if($m->age_rating)
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-black/80 text-primarytext border border-white/15 backdrop-blur-sm">
+                            {{ $m->age_rating }}
+                        </span>
+                        @endif
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-gold text-black shadow">
+                            NOW SHOWING
+                        </span>
+                    </div>
+
+                    {{-- Bottom Studio Format Badges --}}
+                    @if($studioTypes->count())
+                    <div class="absolute bottom-3 left-3 flex flex-wrap gap-1">
+                        @foreach($studioTypes as $stType)
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-black/80 text-gold border border-gold/40 backdrop-blur-sm">
+                            {{ $stType }}
+                        </span>
+                        @endforeach
+                    </div>
+                    @endif
+                </div>
+
+                {{-- Card Body --}}
+                <div class="p-3 sm:p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-xs sm:text-base leading-snug group-hover:text-gold transition line-clamp-2">
+                            {{ $m->title }}
+                        </h3>
+                        <p class="text-[11px] sm:text-xs text-muted mt-1">{{ $m->genre }} • {{ $m->duration }} mnt</p>
+
+                        @if($m->showtimes->count())
+                        <div class="mt-3 flex flex-wrap gap-1.5">
+                            @foreach($m->showtimes->take(3) as $s)
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-elevated text-secondarytext border border-borderdark font-mono">
+                                {{ substr($s->start_time, 0, 5) }}
+                            </span>
+                            @endforeach
+                            @if($m->showtimes->count() > 3)
+                            <span class="text-[10px] px-1.5 py-0.5 text-gold font-semibold">+{{ $m->showtimes->count() - 3 }}</span>
+                            @endif
+                        </div>
+                        @endif
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-borderdark/60 flex items-center justify-between text-xs font-semibold text-gold">
+                        <span>Lihat Detail &amp; Jadwal</span>
+                        <span class="group-hover:translate-x-1 transition-transform">→</span>
+                    </div>
+                </div>
+            </a>
+            @endforeach
+        </div>
+    </section>
+    @endif
+
+    {{-- ============ COMING SOON ============ --}}
+    @if($comingSoon->count())
+    <section id="coming-soon" class="pt-16 scroll-mt-20">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-6 rounded-full bg-secondarytext"></span>
+                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Segera Tayang</h2>
+                </div>
+                <p class="text-sm text-muted mt-1 ml-3.5">Nantikan penayangan perdananya di COMS Luxury Cinema</p>
+            </div>
+            <span class="text-xs text-secondarytext font-semibold bg-elevated border border-borderdark px-3.5 py-1.5 rounded-full">
+                {{ $comingSoon->count() }} Film
+            </span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 sm:gap-6">
+            @foreach($comingSoon as $m)
+            <a href="{{ route('guest.movie', $m) }}"
+               class="movie-card group lux-card overflow-hidden flex flex-col hover:border-gold/50 hover:-translate-y-1 transition-all duration-300"
+               data-title="{{ strtolower($m->title) }}"
+               data-genre="{{ strtolower($m->genre ?? '') }}">
+                <div class="aspect-[2/3] bg-elevated relative overflow-hidden">
+                    <img src="{{ $m->poster_url }}" alt="{{ $m->title }}"
+                         class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition duration-500" loading="lazy">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#17171B] via-transparent to-black/30"></div>
+                    <div class="absolute top-3 left-3 right-3 flex justify-between items-start gap-2">
+                        @if($m->age_rating)
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-black/80 text-primarytext border border-white/15">
+                            {{ $m->age_rating }}
+                        </span>
+                        @endif
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-secondary/95 text-gold border border-gold/40">
+                            COMING SOON
+                        </span>
+                    </div>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-sm sm:text-base leading-snug group-hover:text-gold transition line-clamp-2">
+                            {{ $m->title }}
+                        </h3>
+                        <p class="text-xs text-muted mt-1.5">{{ $m->genre }} • {{ $m->duration }} mnt</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-borderdark/60 flex items-center justify-between text-xs">
+                        <span class="text-gold font-semibold">Rilis {{ $m->release_date?->format('d M Y') ?? 'Segera' }}</span>
+                        <span class="text-secondarytext group-hover:text-gold transition">Detail →</span>
+                    </div>
+                </div>
+            </a>
+            @endforeach
+        </div>
+    </section>
+    @endif
+
+    {{-- Empty state for filter --}}
+    <div id="no-movie-match" class="hidden py-16 text-center lux-card mt-10">
+        <p class="text-secondarytext font-semibold">Tidak ada film yang cocok dengan pencarian Anda.</p>
+        <p class="text-xs text-muted mt-1">Coba kata kunci atau genre lain.</p>
+    </div>
+
+    @if(!$nowShowing->count() && !$comingSoon->count())
+    <section class="py-20 text-center text-muted lux-card mt-10">Belum ada film yang terdaftar saat ini.</section>
+    @endif
+
+    {{-- ============ STUDIO & PENGALAMAN ============ --}}
+    @if(isset($studios) && $studios->count())
+    <section id="experiences" class="pt-16 scroll-mt-20">
+        <div class="mb-6">
+            <div class="flex items-center gap-2">
+                <span class="w-1.5 h-6 rounded-full bg-gold"></span>
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Studio &amp; Pengalaman</h2>
+            </div>
+            <p class="text-sm text-muted mt-1 ml-3.5">Pilihan kelas studio untuk kenyamanan menonton terbaik</p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            @foreach($studios as $studio)
+            <div class="lux-card p-5 hover:border-gold/40 transition flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-gold/15 text-gold border border-gold/30">
+                            {{ $studio->studio_type }}
+                        </span>
+                        <span class="text-xs text-muted font-mono">{{ $studio->active_seats_count ?: $studio->capacity }} Kursi</span>
+                    </div>
+                    <h3 class="font-bold text-base text-primarytext">{{ $studio->name }}</h3>
+                    <p class="text-xs text-secondarytext mt-2 leading-relaxed">
+                        {{ $studio->description ?: 'Dilengkapi proyektor resolusi tinggi, sistem audio surround, dan tata kursi ergonomis.' }}
+                    </p>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </section>
+    @endif
+
+    {{-- ============ CTA CEK TIKET ============ --}}
+    <section class="mt-16 lux-card p-7 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden"
+             style="background: linear-gradient(135deg, rgba(212,175,101,0.12) 0%, rgba(23,23,27,0.95) 60%);">
+        <div class="max-w-xl">
+            <span class="text-[11px] font-bold uppercase tracking-[0.25em] text-gold">E-Ticket &amp; Seat Map</span>
+            <h3 class="text-xl sm:text-2xl font-bold mt-2">Sudah Memiliki Struk Transaksi?</h3>
+            <p class="text-sm text-secondarytext mt-2 leading-relaxed">
+                Masukkan nomor transaksi Anda di halaman <strong class="text-primarytext">Cek Tiket</strong> untuk melihat posisi kursi Anda serta peta kursi studio yang sudah terisi secara langsung.
+            </p>
+        </div>
+        <a href="{{ route('guest.index') }}" class="btn-gold !py-3.5 !px-8 shrink-0 inline-flex items-center gap-2">
+            <span>Buka Halaman Cek Tiket</span>
+            <span>→</span>
+        </a>
+    </section>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+    // Hero switcher
+    const heroDots = document.querySelectorAll('.hero-dot');
+    const heroSlides = document.querySelectorAll('.hero-slide');
+    heroDots.forEach(dot => {
+        dot.addEventListener('click', () => {
+            const target = dot.dataset.target;
+            heroSlides.forEach(s => s.classList.toggle('hidden', s.dataset.heroIndex !== target));
+            heroDots.forEach(d => {
+                const active = d.dataset.target === target;
+                d.classList.toggle('bg-gold/15', active);
+                d.classList.toggle('border-gold', active);
+                d.classList.toggle('text-gold', active);
+                d.classList.toggle('bg-elevated/80', !active);
+                d.classList.toggle('border-borderdark', !active);
+                d.classList.toggle('text-secondarytext', !active);
+            });
+        });
+    });
+
+    // Live movie search & genre filter
+    const searchInput = document.getElementById('movie-search-input');
+    const genrePills = document.querySelectorAll('.genre-pill');
+    const movieCards = document.querySelectorAll('.movie-card');
+    const noMatchEl = document.getElementById('no-movie-match');
+    let activeGenre = 'all';
+
+    function filterMovies() {
+        const query = (searchInput?.value || '').trim().toLowerCase();
+        let visibleCount = 0;
+
+        movieCards.forEach(card => {
+            const title = card.dataset.title || '';
+            const genre = card.dataset.genre || '';
+            const matchesSearch = !query || title.includes(query) || genre.includes(query);
+            const matchesGenre = activeGenre === 'all' || genre.includes(activeGenre);
+            const show = matchesSearch && matchesGenre;
+            card.classList.toggle('hidden', !show);
+            if (show) visibleCount++;
+        });
+
+        if (noMatchEl && movieCards.length > 0) {
+            noMatchEl.classList.toggle('hidden', visibleCount > 0);
+        }
+    }
+
+    searchInput?.addEventListener('input', filterMovies);
+
+    genrePills.forEach(pill => {
+        pill.addEventListener('click', () => {
+            activeGenre = pill.dataset.genre;
+            genrePills.forEach(p => {
+                const isSelected = p === pill;
+                p.classList.toggle('bg-gold', isSelected);
+                p.classList.toggle('text-black', isSelected);
+                p.classList.toggle('font-semibold', isSelected);
+                p.classList.toggle('bg-elevated', !isSelected);
+                p.classList.toggle('border', !isSelected);
+                p.classList.toggle('border-borderdark', !isSelected);
+                p.classList.toggle('text-secondarytext', !isSelected);
+            });
+            filterMovies();
+        });
+    });
+</script>
+@endpush

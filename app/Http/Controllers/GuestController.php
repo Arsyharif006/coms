@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Movie;
+use App\Models\Seat;
+use App\Models\Studio;
+use App\Models\TicketDetail;
+use App\Models\TicketSale;
+use Illuminate\Http\Request;
+
+class GuestController extends Controller
+{
+    /**
+     * Beranda publik: daftar film (now showing + coming soon).
+     */
+    public function home()
+    {
+        $movies = $this->movieQuery()->get()
+            ->filter(fn ($m) => $m->status === 'coming_soon' || $m->showtimes->count() > 0)
+            ->sort(function ($a, $b) {
+                return [$a->status === 'now_showing' ? 0 : 1, $a->title]
+                    <=> [$b->status === 'now_showing' ? 0 : 1, $b->title];
+            })
+            ->values();
+
+        $studios = Studio::where('status', 'active')
+            ->withCount('activeSeats')
+            ->orderBy('name')
+            ->get();
+
+        return view('guest.home', [
+            'nowShowing' => $movies->where('status', 'now_showing')->values(),
+            'comingSoon' => $movies->where('status', 'coming_soon')->values(),
+            'studios' => $studios,
+        ]);
+    }
+
+    /**
+     * Detail film publik: info lengkap + jadwal tayang.
+     */
+    public function movie(Movie $movie)
+    {
+        $showtimes = $movie->showtimes()
+            ->with(['studio' => fn ($q) => $q->withCount('activeSeats')])
+            ->withCount('details')
+            ->whereDate('showtime_date', '>=', today())
+            ->where('status', 'scheduled')
+            ->orderBy('showtime_date')
+            ->orderBy('start_time')
+            ->get()
+            ->groupBy(fn ($s) => $s->showtime_date->format('Y-m-d'));
+
+        return view('guest.movie', [
+            'movie' => $movie,
+            'showtimes' => $showtimes,
+        ]);
+    }
+
+    /**
+     * Cek tiket: lacak transaksi pakai no. struk + tampilkan peta kursi studio.
+     */
+    public function index(Request $request)
+    {
+        $code = trim((string) $request->query('code', ''));
+        $sale = null;
+        $notFound = false;
+        $seatGroups = collect();
+        $soldCodes = [];
+        $myCodes = [];
+
+        if ($code !== '') {
+            $sale = TicketSale::with(['showtime.movie', 'showtime.studio', 'details.seat'])
+                ->where('transaction_code', strtoupper($code))
+                ->first();
+
+            if ($sale === null) {
+                $notFound = true;
+            } elseif ($sale->showtime) {
+                // Peta kursi studio pada jadwal transaksi ini
+                $seatGroups = Seat::where('studio_id', $sale->showtime->studio_id)
+                    ->orderBy('row')
+                    ->orderBy('seat_number')
+                    ->get()
+                    ->groupBy('row');
+
+                $soldCodes = TicketDetail::with('seat')
+                    ->where('showtime_id', $sale->showtime_id)
+                    ->get()
+                    ->pluck('seat.seat_code')
+                    ->filter()
+                    ->values()
+                    ->all();
+
+                $myCodes = $sale->seats_snapshot ?? [];
+            }
+        }
+
+        $studios = Studio::where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'studio_type', 'capacity']);
+
+        $nowShowingMovies = Movie::where('status', 'now_showing')
+            ->orderBy('title')
+            ->take(6)
+            ->get(['id', 'title', 'genre', 'age_rating']);
+
+        return view('guest.index', [
+            'code' => $code,
+            'sale' => $sale,
+            'notFound' => $notFound,
+            'seatGroups' => $seatGroups,
+            'soldCodes' => $soldCodes,
+            'myCodes' => $myCodes,
+            'studios' => $studios,
+            'nowShowingMovies' => $nowShowingMovies,
+        ]);
+    }
+
+    private function movieQuery()
+    {
+        return Movie::whereIn('status', ['now_showing', 'coming_soon'])
+            ->with(['showtimes' => function ($q) {
+                $q->with('studio')
+                    ->whereDate('showtime_date', '>=', today())
+                    ->where('status', 'scheduled')
+                    ->orderBy('showtime_date')
+                    ->orderBy('start_time');
+            }]);
+    }
+}
