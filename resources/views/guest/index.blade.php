@@ -129,7 +129,8 @@
                 </div>
 
                 {{-- Grid Kursi (Terbelah 2 sayap dengan jalan lorong di tengah seperti 3D) --}}
-                <div class="space-y-2 flex flex-col items-center overflow-x-auto pb-3">
+                <div class="w-full overflow-x-auto pb-3">
+                    <div class="space-y-2 w-max mx-auto px-1">
                     @foreach($seatGroups as $row => $seats)
                     @php
                         $halfIdx = (int) ceil($seats->count() / 2);
@@ -148,7 +149,7 @@
                                     $off = !$st->is_active;
                                 @endphp
                                 <div title="{{ $st->seat_code }} — {{ $isMine ? 'Kursi Anda' : ($isSold ? 'Sudah Terjual / Penuh' : ($off ? 'Nonaktif' : 'Tersedia')) }}"
-                                     class="w-7 h-7 sm:w-9 sm:h-9 rounded-t-lg rounded-b-sm text-[10px] sm:text-[11px] font-bold flex flex-col items-center justify-center relative select-none transition
+                                     class="w-7 h-7 sm:w-9 sm:h-9 shrink-0 rounded-t-lg rounded-b-sm text-[10px] sm:text-[11px] font-bold flex flex-col items-center justify-center relative select-none transition
                                      {{ $isMine
                                          ? 'bg-gold text-black shadow-lg shadow-gold/30 ring-2 ring-gold-light/70'
                                          : ($isSold
@@ -165,6 +166,7 @@
                         <span class="w-4 sm:w-5 text-center text-[10px] sm:text-xs font-bold text-gold shrink-0">{{ $row }}</span>
                     </div>
                     @endforeach
+                    </div>
                 </div>
 
                 {{-- Legenda --}}
@@ -191,30 +193,31 @@
             {{-- WRAPPER TUR 3D FIRST-PERSON --}}
             <div id="seat-map-3d" class="hidden space-y-3 sm:space-y-4">
                 <div id="cinema-3d-stage" class="flex flex-col gap-3 bg-card rounded-xl">
-                    {{-- Kontrol Lokasi & Tur Otomatis --}}
+                    {{-- Kontrol Tur, Trailer, Mode FPS & Fullscreen --}}
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-elevated/80 border border-borderdark rounded-xl p-2.5 sm:p-3">
-                        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 w-full sm:w-auto">
+                        <div class="flex items-center gap-1.5">
                             <button type="button" onclick="window.comsCinema3D?.startAutoTour()"
                                     class="px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-gold text-black hover:bg-gold-dark transition shrink-0">
                                 ▶ Tur Otomatis
                             </button>
-                            <button type="button" onclick="window.comsCinema3D?.goTo('lobby')" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs bg-card border border-borderdark text-secondarytext hover:text-gold transition shrink-0">1. Loket</button>
-                            <button type="button" onclick="window.comsCinema3D?.goTo('corridor')" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs bg-card border border-borderdark text-secondarytext hover:text-gold transition shrink-0">2. Koridor</button>
-                            <button type="button" onclick="window.comsCinema3D?.goTo('auditorium')" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs bg-card border border-borderdark text-secondarytext hover:text-gold transition shrink-0">3. Studio</button>
-                            <button type="button" onclick="window.comsCinema3D?.goTo('mySeat')" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs bg-gold/15 border border-gold/40 text-gold font-semibold hover:bg-gold hover:text-black transition shrink-0">4. Duduk di Kursi</button>
-                        </div>
-                        <div class="flex items-center gap-1.5 w-full sm:w-auto justify-end">
                             <button type="button" onclick="window.comsCinema3D?.playTrailer()"
-                                    class="px-2.5 py-1.5 rounded-lg text-[11px] bg-card border border-gold/40 text-gold font-semibold hover:bg-gold hover:text-black transition">
+                                    class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs bg-card border border-gold/40 text-gold font-semibold hover:bg-gold hover:text-black transition shrink-0">
                                 ▶ Trailer
                             </button>
-                            <button type="button" id="btn-3d-fullscreen"
-                                    class="px-2.5 py-1.5 rounded-lg text-[11px] bg-gold/15 border border-gold/40 text-gold font-semibold hover:bg-gold hover:text-black transition">
-                                ⛶ Fullscreen Landscape
-                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
                             <button type="button" onclick="window.comsCinema3D?.requestPointerLock()"
                                     class="hidden sm:inline-block px-2.5 py-1.5 rounded-lg text-[11px] bg-card border border-borderdark text-secondarytext hover:text-primarytext transition">
                                 Mode FPS
+                            </button>
+                            <button type="button" id="btn-3d-fullscreen" aria-label="Fullscreen Landscape" title="Fullscreen Landscape"
+                                    class="p-2 rounded-lg bg-gold/15 border border-gold/40 text-gold hover:bg-gold hover:text-black transition flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+                                    <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+                                    <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+                                    <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
+                                    <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+                                </svg>
                             </button>
                         </div>
                     </div>
@@ -266,13 +269,6 @@
                                     <path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/>
                                 </svg>
                             </button>
-                        </div>
-
-                        {{-- Controls Hint --}}
-                        <div class="hidden sm:flex absolute bottom-3 left-1/2 -translate-x-1/2 justify-center items-center pointer-events-none">
-                            <span class="text-[10px] px-2.5 py-1 rounded bg-black/70 text-secondarytext backdrop-blur-sm whitespace-nowrap">
-                                WASD / Panah: Jalan • Geser Mouse: Lihat Sekeliling • Shift: Lari • ESC: Lepas Kursor
-                            </span>
                         </div>
                     </div>
                 </div>
