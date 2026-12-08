@@ -28,3 +28,7 @@ body { @apply bg-base text-primarytext font-sans antialiased; }
 /* Sidebar Active */
 .sidebar-link { @apply flex items-center gap-3 px-4 py-3 text-sm font-medium text-secondarytext rounded-lg hover:bg-elevated hover:text-primarytext transition-all duration-200; }
 .sidebar-link.active { @apply bg-gradient-to-r from-gold/15 to-transparent text-gold-light border-l-2 border-gold; border-radius: 0 8px 8px 0; }
+
+/* Movie Card Title Visibility */
+.movie-card h3 { color: #FFFFFF; }
+.movie-card:hover h3 { color: #D4AF65; }

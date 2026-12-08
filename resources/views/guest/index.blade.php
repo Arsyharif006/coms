@@ -204,6 +204,10 @@
                             <button type="button" onclick="window.comsCinema3D?.goTo('mySeat')" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs bg-gold/15 border border-gold/40 text-gold font-semibold hover:bg-gold hover:text-black transition shrink-0">4. Duduk di Kursi</button>
                         </div>
                         <div class="flex items-center gap-1.5 w-full sm:w-auto justify-end">
+                            <button type="button" onclick="window.comsCinema3D?.playTrailer()"
+                                    class="px-2.5 py-1.5 rounded-lg text-[11px] bg-card border border-gold/40 text-gold font-semibold hover:bg-gold hover:text-black transition">
+                                ▶ Trailer
+                            </button>
                             <button type="button" id="btn-3d-fullscreen"
                                     class="px-2.5 py-1.5 rounded-lg text-[11px] bg-gold/15 border border-gold/40 text-gold font-semibold hover:bg-gold hover:text-black transition">
                                 ⛶ Fullscreen Landscape
@@ -216,7 +220,7 @@
                     </div>
 
                     {{-- Canvas 3D --}}
-                    <div id="cinema-3d-viewport" class="relative rounded-xl overflow-hidden border border-gold/30 bg-[#070709] flex-1">
+                    <div id="cinema-3d-viewport" class="relative rounded-xl overflow-hidden border border-gold/30 bg-[#070709] flex-1 min-h-0">
                         <div id="cinema-3d-canvas" class="w-full h-[360px] sm:h-[520px] cursor-grab active:cursor-grabbing touch-none"></div>
 
                         {{-- Zone HUD --}}
@@ -237,19 +241,36 @@
                             <span class="w-1.5 h-1.5 rounded-full bg-gold/70 ring-2 ring-black/40"></span>
                         </div>
 
-                        {{-- Mobile Touch D-Pad (untuk jalan di layar sentuh / fullscreen) --}}
-                        <div class="sm:hidden absolute bottom-3 left-3 grid grid-cols-3 gap-1 w-28 select-none z-10">
-                            <span></span>
-                            <button type="button" data-move="KeyW" class="touch-dpad h-9 rounded-lg bg-black/70 border border-gold/40 text-gold text-xs font-bold active:bg-gold active:text-black">▲</button>
-                            <span></span>
-                            <button type="button" data-move="KeyA" class="touch-dpad h-9 rounded-lg bg-black/70 border border-gold/40 text-gold text-xs font-bold active:bg-gold active:text-black">◀</button>
-                            <button type="button" data-move="KeyS" class="touch-dpad h-9 rounded-lg bg-black/70 border border-gold/40 text-gold text-xs font-bold active:bg-gold active:text-black">▼</button>
-                            <button type="button" data-move="KeyD" class="touch-dpad h-9 rounded-lg bg-black/70 border border-gold/40 text-gold text-xs font-bold active:bg-gold active:text-black">▶</button>
+                        {{-- Touch / Fullscreen Controls: Analog Joystick (kiri) & Buka/Tutup Pintu icon-only (kanan) --}}
+                        <div id="mobile-3d-controls" class="pointer-events-none">
+                            {{-- Analog Joystick --}}
+                            <div id="mobile-3d-analog"
+                                 class="pointer-events-auto absolute bottom-3 left-3 w-28 h-28 rounded-full bg-black/55 border-2 border-gold/55 backdrop-blur-md touch-none select-none z-20 flex items-center justify-center shadow-xl">
+                                <div class="absolute inset-2 rounded-full border border-white/10 pointer-events-none"></div>
+                                <span class="absolute top-1.5 text-[9px] text-gold/55 font-bold pointer-events-none">▲</span>
+                                <span class="absolute bottom-1.5 text-[9px] text-gold/55 font-bold pointer-events-none">▼</span>
+                                <span class="absolute left-2 text-[9px] text-gold/55 font-bold pointer-events-none">◀</span>
+                                <span class="absolute right-2 text-[9px] text-gold/55 font-bold pointer-events-none">▶</span>
+                                <div id="mobile-3d-knob"
+                                     class="w-11 h-11 rounded-full bg-gold/90 border-2 border-white/70 shadow-lg pointer-events-none transition-transform duration-75 will-change-transform"></div>
+                            </div>
+
+                            {{-- Button Buka / Tutup Pintu (Icon-only) --}}
+                            <button type="button" id="btn-3d-door" aria-label="Buka atau tutup pintu" title="Buka / Tutup Pintu"
+                                    class="pointer-events-auto absolute bottom-4 right-4 z-20 w-14 h-14 rounded-full bg-black/75 border-2 border-gold/60 text-gold backdrop-blur-md shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
+                                    <path d="M13 4h3a2 2 0 0 1 2 2v14"/>
+                                    <path d="M2 20h3"/>
+                                    <path d="M13 20h9"/>
+                                    <path d="M10 12v.01"/>
+                                    <path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/>
+                                </svg>
+                            </button>
                         </div>
 
                         {{-- Controls Hint --}}
-                        <div class="hidden sm:flex absolute bottom-3 left-3 right-3 justify-between items-center gap-2 pointer-events-none">
-                            <span class="text-[10px] px-2.5 py-1 rounded bg-black/70 text-secondarytext backdrop-blur-sm">
+                        <div class="hidden sm:flex absolute bottom-3 left-1/2 -translate-x-1/2 justify-center items-center pointer-events-none">
+                            <span class="text-[10px] px-2.5 py-1 rounded bg-black/70 text-secondarytext backdrop-blur-sm whitespace-nowrap">
                                 WASD / Panah: Jalan • Geser Mouse: Lihat Sekeliling • Shift: Lari • ESC: Lepas Kursor
                             </span>
                         </div>
@@ -443,6 +464,10 @@
         const zoneLabel = document.getElementById('cinema-3d-zone');
         const btnFs = document.getElementById('btn-3d-fullscreen');
         const btnExitFs = document.getElementById('btn-3d-exit-fs');
+        const mobileControls = document.getElementById('mobile-3d-controls');
+        const analogBase = document.getElementById('mobile-3d-analog');
+        const analogKnob = document.getElementById('mobile-3d-knob');
+        const btnDoor = document.getElementById('btn-3d-door');
 
         const cinemaConfig = @json($cinemaConfigData);
 
@@ -453,11 +478,14 @@
             stage3d.classList.toggle('z-50', active);
             stage3d.classList.toggle('p-2', active);
             stage3d.classList.toggle('bg-[#070709]', active);
+            stage3d.classList.toggle('overflow-hidden', active);
             canvasHost.classList.toggle('h-[360px]', !active);
             canvasHost.classList.toggle('sm:h-[520px]', !active);
             canvasHost.classList.toggle('h-full', active);
             btnExitFs?.classList.toggle('hidden', !active);
+            mobileControls?.classList.remove('hidden');
             setTimeout(() => window.comsCinema3D?.resize(), 120);
+            setTimeout(() => window.comsCinema3D?.resize(), 360);
         }
 
         async function enterFullscreenLandscape() {
@@ -489,13 +517,15 @@
             applyFullscreenUi(false);
         }
 
-        document.addEventListener('fullscreenchange', () => {
-            const isFs = Boolean(document.fullscreenElement);
+        const onFsChange = () => {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
             applyFullscreenUi(isFs);
             if (!isFs && screen.orientation?.unlock) {
                 try { screen.orientation.unlock(); } catch (_) {}
             }
-        });
+        };
+        document.addEventListener('fullscreenchange', onFsChange);
+        document.addEventListener('webkitfullscreenchange', onFsChange);
 
         btnFs?.addEventListener('click', enterFullscreenLandscape);
         btnExitFs?.addEventListener('click', exitFullscreenLandscape);
@@ -522,6 +552,17 @@
                         onZoneChange: (label) => {
                             if (zoneLabel) zoneLabel.textContent = label;
                         },
+                        onDoorProximity: ({ near, isOpen }) => {
+                            if (!btnDoor) return;
+                            btnDoor.setAttribute('title', near ? (isOpen ? 'Tutup Pintu' : 'Buka Pintu') : 'Buka / Tutup Pintu');
+                            if (near) {
+                                btnDoor.classList.add('bg-gold', 'text-black', 'border-white');
+                                btnDoor.classList.remove('bg-black/75', 'text-gold', 'border-gold/60');
+                            } else {
+                                btnDoor.classList.remove('bg-gold', 'text-black', 'border-white');
+                                btnDoor.classList.add('bg-black/75', 'text-gold', 'border-gold/60');
+                            }
+                        },
                     });
                 } else {
                     window.comsCinema3D?.resize();
@@ -534,18 +575,90 @@
             }
         }
 
-        // Touch D-Pad controls untuk mobile
-        document.querySelectorAll('.touch-dpad').forEach((btn) => {
-            const code = btn.dataset.move;
-            const start = (e) => { e.preventDefault(); window.comsCinema3D?.setMove(code, true); };
-            const stop = (e) => { e.preventDefault(); window.comsCinema3D?.setMove(code, false); };
-            btn.addEventListener('touchstart', start, { passive: false });
-            btn.addEventListener('touchend', stop, { passive: false });
-            btn.addEventListener('touchcancel', stop, { passive: false });
-            btn.addEventListener('mousedown', start);
-            btn.addEventListener('mouseup', stop);
-            btn.addEventListener('mouseleave', stop);
+        // Analog Joystick (multi-touch + mouse drag) untuk mode portrait, landscape, & fullscreen
+        if (analogBase && analogKnob) {
+            let analogTouchId = null;
+            let analogMouseDown = false;
+            const maxRadius = 38;
+
+            const updateAnalogFromClient = (clientX, clientY) => {
+                const rect = analogBase.getBoundingClientRect();
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                let dx = clientX - cx;
+                let dy = clientY - cy;
+                const dist = Math.hypot(dx, dy);
+                if (dist > maxRadius) {
+                    dx = (dx / dist) * maxRadius;
+                    dy = (dy / dist) * maxRadius;
+                }
+                analogKnob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+                window.comsCinema3D?.setAnalog(dx / maxRadius, -dy / maxRadius);
+            };
+
+            const resetAnalog = () => {
+                analogTouchId = null;
+                analogMouseDown = false;
+                analogKnob.style.transform = 'translate3d(0px, 0px, 0)';
+                window.comsCinema3D?.setAnalog(0, 0);
+            };
+
+            analogBase.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (analogTouchId === null && e.changedTouches.length > 0) {
+                    const t = e.changedTouches[0];
+                    analogTouchId = t.identifier;
+                    updateAnalogFromClient(t.clientX, t.clientY);
+                }
+            }, { passive: false });
+
+            analogBase.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    if (t.identifier === analogTouchId) {
+                        updateAnalogFromClient(t.clientX, t.clientY);
+                        break;
+                    }
+                }
+            }, { passive: false });
+
+            const endAnalogTouch = (e) => {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === analogTouchId) {
+                        resetAnalog();
+                        break;
+                    }
+                }
+            };
+            analogBase.addEventListener('touchend', endAnalogTouch, { passive: true });
+            analogBase.addEventListener('touchcancel', endAnalogTouch, { passive: true });
+
+            analogBase.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                analogMouseDown = true;
+                updateAnalogFromClient(e.clientX, e.clientY);
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (analogMouseDown) updateAnalogFromClient(e.clientX, e.clientY);
+            });
+            window.addEventListener('mouseup', () => {
+                if (analogMouseDown) resetAnalog();
+            });
+        }
+
+        // Button Buka / Tutup Pintu (mobile / landscape / fullscreen)
+        btnDoor?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            window.comsCinema3D?.toggleDoor();
         });
+        btnDoor?.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+        }, { passive: true });
 
         btn2d?.addEventListener('click', () => setMode('2d'));
         btn3d?.addEventListener('click', () => setMode('3d'));

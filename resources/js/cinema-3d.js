@@ -1,4 +1,61 @@
 import * as THREE from 'three';
+import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
+
+const TMDB_API_KEY = '8b6e9b0f80c1340d69cab7c761dadf27';
+const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+const TMDB_BACKDROP_URL = 'https://image.tmdb.org/t/p/w1280';
+const TMDB_POSTER_URL = 'https://image.tmdb.org/t/p/w500';
+
+function loadCorsImage(url) {
+    return new Promise((resolve) => {
+        if (!url) {
+            resolve(null);
+            return;
+        }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+    });
+}
+
+function drawCoverImage(ctx, img, w, h, zoom = 1, panX = 0, panY = 0, alpha = 1) {
+    if (!img || !img.naturalWidth || !img.naturalHeight) return;
+    const imgRatio = img.naturalWidth / img.naturalHeight;
+    const canvasRatio = w / h;
+    let drawW = w;
+    let drawH = h;
+    if (imgRatio > canvasRatio) {
+        drawH = h * zoom;
+        drawW = drawH * imgRatio;
+    } else {
+        drawW = w * zoom;
+        drawH = drawW / imgRatio;
+    }
+    const dx = (w - drawW) * 0.5 + panX * (drawW - w) * 0.35;
+    const dy = (h - drawH) * 0.5 + panY * (drawH - h) * 0.35;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(img, dx, dy, drawW, drawH);
+    ctx.restore();
+}
+
+function applyPosterToBoard(board, img) {
+    if (!board || !img) return;
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 360;
+    pCanvas.height = 520;
+    const pCtx = pCanvas.getContext('2d');
+    drawCoverImage(pCtx, img, 360, 520, 1);
+    pCtx.strokeStyle = '#D4AF65';
+    pCtx.lineWidth = 8;
+    pCtx.strokeRect(4, 4, 352, 512);
+    const tex = new THREE.CanvasTexture(pCanvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    board.material.map = tex;
+    board.material.needsUpdate = true;
+}
 
 function createTextTexture(lines, {
     width = 512,
@@ -63,6 +120,7 @@ export function initCinema3D(container, config) {
         soldCodes = [],
         myCodes = [],
         onZoneChange = () => {},
+        onDoorProximity = () => {},
     } = config;
 
     // Scene & Renderer
@@ -81,24 +139,44 @@ export function initCinema3D(container, config) {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
+    if (getComputedStyle(container).position === 'static') {
+        container.style.position = 'relative';
+    }
     container.appendChild(renderer.domElement);
+
+    // CSS3D Overlay Renderer for playing live TMDB YouTube trailer directly on the 3D cinema screen
+    const cssScene = new THREE.Scene();
+    const cssRenderer = new CSS3DRenderer();
+    cssRenderer.setSize(width, height);
+    cssRenderer.domElement.style.position = 'absolute';
+    cssRenderer.domElement.style.top = '0';
+    cssRenderer.domElement.style.left = '0';
+    cssRenderer.domElement.style.width = '100%';
+    cssRenderer.domElement.style.height = '100%';
+    cssRenderer.domElement.style.pointerEvents = 'none';
+    cssRenderer.domElement.style.display = 'none';
+    container.appendChild(cssRenderer.domElement);
 
     // =========================================================
     // COLLISION SYSTEM (AABB 2D Wall & Obstacle Colliders)
     // =========================================================
     const colliders = [];
     function addCollider(cx, cz, w, d) {
-        colliders.push({
+        const box = {
             minX: cx - w / 2,
             maxX: cx + w / 2,
             minZ: cz - d / 2,
             maxZ: cz + d / 2,
-        });
+            active: true,
+        };
+        colliders.push(box);
+        return box;
     }
 
     function collidesAt(px, pz, radius = 0.45) {
         for (let i = 0; i < colliders.length; i++) {
             const c = colliders[i];
+            if (!c.active) continue;
             if (
                 px + radius > c.minX &&
                 px - radius < c.maxX &&
@@ -319,13 +397,60 @@ export function initCinema3D(container, config) {
     lobbyCeiling.position.set(0, 5.5, 14.5);
     scene.add(lobbyCeiling);
 
-    const chandelierRing = new THREE.Mesh(
-        new THREE.TorusGeometry(1.8, 0.07, 12, 40),
-        new THREE.MeshBasicMaterial({ color: 0xffe9aa })
-    );
-    chandelierRing.rotation.x = Math.PI / 2;
-    chandelierRing.position.set(0, 5.1, 14.5);
-    scene.add(chandelierRing);
+    // Ceiling Chandelier Multi-Tier & Recessed Cove Lighting di Plafon Lobby
+    const chandelierGroup = new THREE.Group();
+    chandelierGroup.position.set(0, 5.45, 14.5);
+    const medDisc = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.12, 32), darkWoodMat);
+    medDisc.position.y = -0.04;
+    chandelierGroup.add(medDisc);
+
+    const warmGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe49e });
+    [
+        { r: 2.35, tube: 0.065, y: -0.22 },
+        { r: 1.55, tube: 0.055, y: -0.52 },
+        { r: 0.82, tube: 0.045, y: -0.82 },
+    ].forEach((tier, tIdx) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(tier.r, tier.tube, 12, 48), goldMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = tier.y;
+        chandelierGroup.add(ring);
+
+        const glowRing = new THREE.Mesh(new THREE.TorusGeometry(tier.r - 0.06, 0.025, 8, 48), warmGlowMat);
+        glowRing.rotation.x = Math.PI / 2;
+        glowRing.position.y = tier.y - 0.03;
+        chandelierGroup.add(glowRing);
+
+        const dropCount = 12 - tIdx * 3;
+        for (let i = 0; i < dropCount; i++) {
+            const ang = (i / dropCount) * Math.PI * 2;
+            const drop = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.008, 0.22, 6), warmGlowMat);
+            drop.position.set(Math.cos(ang) * tier.r, tier.y - 0.13, Math.sin(ang) * tier.r);
+            chandelierGroup.add(drop);
+        }
+    });
+    const centerOrb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), warmGlowMat);
+    centerOrb.position.y = -0.92;
+    chandelierGroup.add(centerOrb);
+    scene.add(chandelierGroup);
+
+    // Cove Lighting Perimeter & Decorative Ceiling Beams di Plafon Lobby
+    const coveLongGeo = new THREE.BoxGeometry(25.6, 0.06, 0.12);
+    [8.8, 20.2].forEach((cz) => {
+        const cove = new THREE.Mesh(coveLongGeo, warmGlowMat);
+        cove.position.set(0, 5.44, cz);
+        scene.add(cove);
+    });
+    const coveSideGeo = new THREE.BoxGeometry(0.12, 0.06, 11.4);
+    [-12.8, 12.8].forEach((cx) => {
+        const cove = new THREE.Mesh(coveSideGeo, warmGlowMat);
+        cove.position.set(cx, 5.44, 14.5);
+        scene.add(cove);
+    });
+    [11.3, 17.7].forEach((bz) => {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(27.8, 0.22, 0.35), darkWoodMat);
+        beam.position.set(0, 5.39, bz);
+        scene.add(beam);
+    });
 
     // Lobby Back Wall (Pintu Kaca Utama di kiri: x = -6.0..-2.0, center x = -4.0)
     addWall(8.0, 5.5, 0.4, -10.0, 2.75, 21.0, lobbyWallMat, true); // -14.0..-6.0
@@ -500,6 +625,14 @@ export function initCinema3D(container, config) {
     cafeSign.position.set(0, 3.4, 0);
     cafeGroup.add(cafeSign);
 
+    // Menu Board F&B (Popcorn & Minuman) di belakang konter
+    const menuTex = createTextTexture(['MENU COMBO', 'POPCORN CARAMEL • COLA • NACHOS'], {
+        width: 480, height: 180, bg: '#160d10', border: '#D4AF65', titleColor: '#FFD770', subColor: '#F5F3EF', fontSizeTitle: 28, fontSizeSub: 18,
+    });
+    const menuBoard = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.85, 0.1), new THREE.MeshBasicMaterial({ map: menuTex }));
+    menuBoard.position.set(0, 2.45, -1.9);
+    cafeGroup.add(menuBoard);
+
     scene.add(cafeGroup);
     addCollider(-11.6, 16.9, 1.6, 4.8);
 
@@ -510,10 +643,96 @@ export function initCinema3D(container, config) {
     addLoungeArea(11.0, 14.6, -Math.PI / 2);
     addLoungeArea(11.0, 18.6, -Math.PI / 2);
 
+    // Layar LED Animasi Lebar di Dinding Kanan Lobby (x = 13.76, menghadap ke dalam Lobby)
+    const ledCanvas = document.createElement('canvas');
+    ledCanvas.width = 640;
+    ledCanvas.height = 256;
+    const ledCtx = ledCanvas.getContext('2d');
+    const ledTexture = new THREE.CanvasTexture(ledCanvas);
+    ledTexture.colorSpace = THREE.SRGBColorSpace;
+
+    const ledTickerText = `★ SELAMAT DATANG DI COMS LUXURY CINEMA  •  NOW SHOWING: ${movieTitle.toUpperCase()} (${showtimeText})  •  DOLBY ATMOS SOUND  •  NIKMATI POPCORN & KOPI HANGAT DI F&B COUNTER  ★   `;
+    let ledLastDraw = -1;
+    function drawAnimatedLedScreen(timeSec) {
+        const grad = ledCtx.createLinearGradient(0, 0, 640, 256);
+        grad.addColorStop(0, '#0a0b14');
+        grad.addColorStop(0.5, '#171226');
+        grad.addColorStop(1, '#0c111d');
+        ledCtx.fillStyle = grad;
+        ledCtx.fillRect(0, 0, 640, 256);
+
+        // Sweeping spotlight glow
+        const sweepX = 320 + Math.sin(timeSec * 0.9) * 210;
+        const spot = ledCtx.createRadialGradient(sweepX, 110, 10, sweepX, 110, 230);
+        spot.addColorStop(0, 'rgba(212, 175, 101, 0.28)');
+        spot.addColorStop(1, 'rgba(212, 175, 101, 0)');
+        ledCtx.fillStyle = spot;
+        ledCtx.fillRect(0, 0, 640, 256);
+
+        // Moving filmstrip perforations (top & bottom)
+        const sprocketOffset = Math.floor(timeSec * 40) % 32;
+        ledCtx.fillStyle = '#D4AF65';
+        for (let sx = -sprocketOffset; sx < 640; sx += 32) {
+            ledCtx.fillRect(sx, 10, 16, 8);
+            ledCtx.fillRect(sx, 238, 16, 8);
+        }
+
+        // Live badge
+        const pulse = 0.65 + 0.35 * Math.sin(timeSec * 4);
+        ledCtx.fillStyle = `rgba(220, 38, 38, ${pulse.toFixed(2)})`;
+        ledCtx.fillRect(36, 36, 138, 30);
+        ledCtx.fillStyle = '#FFFFFF';
+        ledCtx.font = 'bold 16px sans-serif';
+        ledCtx.textAlign = 'center';
+        ledCtx.fillText('● NOW PLAYING', 105, 56);
+
+        // Main Movie Title & Showtime
+        ledCtx.fillStyle = '#FFD770';
+        ledCtx.font = 'bold 34px sans-serif';
+        ledCtx.fillText(movieTitle.toUpperCase().slice(0, 26), 320, 118);
+
+        ledCtx.fillStyle = '#E5E7EB';
+        ledCtx.font = '600 20px sans-serif';
+        ledCtx.fillText(`COMS PREMIERE  •  ${showtimeText}`, 320, 152);
+
+        // Scrolling ticker bar
+        ledCtx.fillStyle = 'rgba(20, 17, 11, 0.88)';
+        ledCtx.fillRect(0, 184, 640, 42);
+        ledCtx.fillStyle = '#D4AF65';
+        ledCtx.fillRect(0, 184, 640, 2);
+
+        ledCtx.font = 'bold 18px sans-serif';
+        ledCtx.textAlign = 'left';
+        const textWidth = ledCtx.measureText(ledTickerText).width || 900;
+        const scrollX = -((timeSec * 75) % textWidth);
+        ledCtx.fillStyle = '#FDE68A';
+        ledCtx.fillText(ledTickerText, scrollX, 211);
+        ledCtx.fillText(ledTickerText, scrollX + textWidth, 211);
+
+        ledTexture.needsUpdate = true;
+    }
+    drawAnimatedLedScreen(0);
+
+    const ledWallGroup = new THREE.Group();
+    ledWallGroup.position.set(13.76, 3.25, 14.5);
+    ledWallGroup.rotation.y = -Math.PI / 2;
+    const ledBezel = new THREE.Mesh(
+        new THREE.BoxGeometry(6.4, 2.45, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x111318, metalness: 0.7, roughness: 0.3 })
+    );
+    ledWallGroup.add(ledBezel);
+    const ledTrim = new THREE.Mesh(new THREE.BoxGeometry(6.24, 2.3, 0.14), goldMat);
+    ledWallGroup.add(ledTrim);
+    const ledPanel = new THREE.Mesh(new THREE.PlaneGeometry(6.08, 2.16), new THREE.MeshBasicMaterial({ map: ledTexture }));
+    ledPanel.position.z = 0.08;
+    ledWallGroup.add(ledPanel);
+    scene.add(ledWallGroup);
+
     // Now Showing Movie Poster Lightboxes on Lobby Front Wall (beside corridor gate)
     const posterPool = nowShowingMovies.length
         ? nowShowingMovies
         : [{ title: movieTitle, genre: 'Now Showing', age_rating: '13+' }];
+    const lobbyPosterBoards = [];
 
     posterPool.slice(0, 2).forEach((mv, pIdx) => {
         const px = 5.4 + pIdx * 2.6;
@@ -527,10 +746,207 @@ export function initCinema3D(container, config) {
         const pBoard = new THREE.Mesh(new THREE.BoxGeometry(1.32, 2.05, 0.18), new THREE.MeshBasicMaterial({ map: pTex }));
         pBoard.position.set(px, 2.75, 8.35);
         scene.add(pBoard);
+        lobbyPosterBoards.push({ board: pBoard, movie: mv, hasPoster: false });
+
+        if (mv.poster_url) {
+            loadCorsImage(mv.poster_url).then((img) => {
+                if (img) {
+                    applyPosterToBoard(pBoard, img);
+                    lobbyPosterBoards[lobbyPosterBoards.length - 1].hasPoster = true;
+                }
+            });
+        }
 
         const pGlass = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.15, 0.04), glassMat);
         pGlass.position.set(px, 2.75, 8.48);
         scene.add(pGlass);
+    });
+
+    // =========================================================
+    // FURNITUR TAMBAHAN LOBBY (Kiosk Mandiri, Antrean Beludru, Standee, Tempat Sampah, TV Jadwal)
+    // =========================================================
+    // 1. Self-Service Ticket Kiosk (M-Tix) di depan kiri dekat Loket
+    [-12.5, -10.8].forEach((kx) => {
+        const kiosk = new THREE.Group();
+        kiosk.position.set(kx, 0, 8.9);
+
+        const kBody = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.55, 0.45), new THREE.MeshStandardMaterial({ color: 0x18181f, roughness: 0.35, metalness: 0.4 }));
+        kBody.position.set(0, 0.775, 0);
+        kiosk.add(kBody);
+
+        const kTrim = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.48), goldMat);
+        kTrim.position.set(0, 1.56, 0);
+        kiosk.add(kTrim);
+
+        const kScreenTex = createTextTexture(['CETAK TIKET', 'SELF-SERVICE'], {
+            width: 240, height: 180, bg: '#0b1220', border: '#D4AF65', titleColor: '#FFD770', subColor: '#3FAF83', fontSizeTitle: 28, fontSizeSub: 20,
+        });
+        const kScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.4), new THREE.MeshBasicMaterial({ map: kScreenTex }));
+        kScreen.position.set(0, 1.2, 0.235);
+        kiosk.add(kScreen);
+
+        scene.add(kiosk);
+        addCollider(kx, 8.9, 0.75, 0.6);
+    });
+
+    // 2. Tiang Antrean Beludru (Velvet Stanchions) di depan Loket Tiket
+    const stanchionZ = [9.5, 11.4, 13.3];
+    stanchionZ.forEach((sz, idx) => {
+        const poleBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.06, 16), goldMat);
+        poleBase.position.set(-9.5, 0.03, sz);
+        scene.add(poleBase);
+
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.92, 12), goldMat);
+        pole.position.set(-9.5, 0.48, sz);
+        scene.add(pole);
+
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), goldMat);
+        knob.position.set(-9.5, 0.96, sz);
+        scene.add(knob);
+
+        if (idx < stanchionZ.length - 1) {
+            const rope = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.025, 0.025, 1.9, 8),
+                loungeVelvetMat
+            );
+            rope.rotation.x = Math.PI / 2;
+            rope.position.set(-9.5, 0.78, (sz + stanchionZ[idx + 1]) / 2);
+            scene.add(rope);
+        }
+    });
+    addCollider(-9.5, 11.4, 0.35, 4.0);
+
+    // 3. Digital TV Jadwal Tayang dipindah ke sisi kanan bagian Loket Tiket (z = 8.35, x = -7.2)
+    const tvTex = createTextTexture(['JADWAL TAYANG', `${movieTitle.toUpperCase()} • ${showtimeText}`], {
+        width: 512, height: 220, bg: '#0b101b', border: '#D4AF65', titleColor: '#FFD770', subColor: '#F5F3EF', fontSizeTitle: 32, fontSizeSub: 20,
+    });
+    const tvFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.2, 0.12), new THREE.MeshStandardMaterial({ color: 0x111116, metalness: 0.6 }));
+    tvFrame.position.set(-7.2, 2.85, 8.32);
+    scene.add(tvFrame);
+    const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 1.05), new THREE.MeshBasicMaterial({ map: tvTex }));
+    tvScreen.position.set(-7.2, 2.85, 8.39);
+    scene.add(tvScreen);
+
+    // Poster Coming Soon di dinding antara Loket & F&B
+    const csTex = createTextTexture(['COMING SOON', 'AT COMS LUXURY CINEMA'], {
+        width: 340, height: 460, bg: '#151019', border: '#D4AF65', titleColor: '#FFD770', subColor: '#F5F3EF', fontSizeTitle: 28, fontSizeSub: 18,
+    });
+    const csFrame = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 1.35), goldMat);
+    csFrame.position.set(-13.74, 2.7, 14.15);
+    scene.add(csFrame);
+    const csBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 1.75), new THREE.MeshBasicMaterial({ map: csTex }));
+    csBoard.rotation.y = Math.PI / 2;
+    csBoard.position.set(-13.68, 2.7, 14.15);
+    scene.add(csBoard);
+
+    // 3b. Karpet Mewah di bawah Area Tempat Duduk Lounge (kanan Lobby)
+    const loungeRug = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.2, 11.5),
+        new THREE.MeshStandardMaterial({ color: 0x2b141c, roughness: 0.92 })
+    );
+    loungeRug.rotation.x = -Math.PI / 2;
+    loungeRug.position.set(10.6, 0.012, 14.6);
+    scene.add(loungeRug);
+
+    // 3c. Galeri Trailer & Poster "Coming Soon" + Bangku Ottoman (menggantikan area belakang-kanan Lobby)
+    const galleryTex = createTextTexture(['COMING SOON TRAILERS', 'PREMIERE AT COMS LUXURY CINEMA'], {
+        width: 640, height: 220, bg: '#121018', border: '#D4AF65', titleColor: '#FFD770', subColor: '#F5F3EF', fontSizeTitle: 32, fontSizeSub: 20,
+    });
+    const galleryFrame = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.8, 0.14), goldMat);
+    galleryFrame.position.set(5.6, 2.65, 20.68);
+    scene.add(galleryFrame);
+    const galleryScreen = new THREE.Mesh(new THREE.PlaneGeometry(4.15, 1.58), new THREE.MeshBasicMaterial({ map: galleryTex }));
+    galleryScreen.rotation.y = Math.PI;
+    galleryScreen.position.set(5.6, 2.65, 20.6);
+    scene.add(galleryScreen);
+
+    // Bangku Ottoman beludru di depan galeri trailer
+    const ottomanBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.34, 0.85), darkWoodMat);
+    ottomanBase.position.set(5.6, 0.17, 19.4);
+    scene.add(ottomanBase);
+    const ottomanPad = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.16, 0.8), loungeVelvetMat);
+    ottomanPad.position.set(5.6, 0.42, 19.4);
+    scene.add(ottomanPad);
+    addCollider(5.6, 19.4, 2.7, 0.95);
+
+    // 3d. Etalase Merchandise Film (Tumbler & Popcorn Bucket) di sebelah galeri
+    const merchCab = new THREE.Group();
+    merchCab.position.set(2.3, 0, 20.2);
+    const mBase = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.75, 0.7), darkWoodMat);
+    mBase.position.set(0, 0.375, 0);
+    merchCab.add(mBase);
+    const mGlass = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.35, 0.62), glassMat);
+    mGlass.position.set(0, 1.42, 0);
+    merchCab.add(mGlass);
+    [-0.35, 0, 0.35].forEach((mx) => {
+        const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.28, 12), goldMat);
+        bucket.position.set(mx, 1.1, 0);
+        merchCab.add(bucket);
+        const tumbler = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.32, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.5 }));
+        tumbler.position.set(mx, 1.68, 0);
+        merchCab.add(tumbler);
+    });
+    const merchTex = createTextTexture(['MOVIE MERCH', 'COLLECTIBLES'], {
+        width: 240, height: 80, bg: '#14110B', border: '#D4AF65', titleColor: '#FFD770', subColor: '#F5F3EF', fontSizeTitle: 24, fontSizeSub: 16,
+    });
+    const mSign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.32), new THREE.MeshBasicMaterial({ map: merchTex }));
+    mSign.rotation.y = Math.PI;
+    mSign.position.set(0, 2.25, -0.32);
+    merchCab.add(mSign);
+    scene.add(merchCab);
+    addCollider(2.3, 20.2, 1.5, 0.8);
+
+    // 3e. XXI Cafe / Coffee & Pastry Showcase di sebelah Konter F&B
+    const pastryCase = new THREE.Group();
+    pastryCase.position.set(-11.6, 0, 20.0);
+    pastryCase.rotation.y = Math.PI / 2;
+    const pBase = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.9, 0.85), darkWoodMat);
+    pBase.position.set(0, 0.45, 0);
+    pastryCase.add(pBase);
+    const pCaseGlass = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.72, 0.78), glassMat);
+    pCaseGlass.position.set(0, 1.26, 0);
+    pastryCase.add(pCaseGlass);
+    [-0.3, 0, 0.3].forEach((px) => {
+        const pastry = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 }));
+        pastry.scale.set(1.2, 0.7, 1.0);
+        pastry.position.set(px, 1.05, 0);
+        pastryCase.add(pastry);
+    });
+    const espresso = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 0.38), new THREE.MeshStandardMaterial({ color: 0x374151, metalness: 0.8, roughness: 0.25 }));
+    espresso.position.set(0.35, 1.82, -0.1);
+    pastryCase.add(espresso);
+    scene.add(pastryCase);
+    addCollider(-11.6, 20.0, 0.95, 1.4);
+
+    // 4. Standee Promo Film di area tengah-kanan Lobby
+    const standeeTex = createTextTexture(['COMS XXI', movieTitle.toUpperCase()], {
+        width: 320, height: 520, bg: '#18120c', border: '#D4AF65', titleColor: '#FFD770', subColor: '#FFFFFF', fontSizeTitle: 30, fontSizeSub: 24,
+    });
+    const standee = new THREE.Group();
+    standee.position.set(4.5, 0, 14.6);
+    standee.rotation.y = -Math.PI * 0.2;
+    const stBase = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.45), goldMat);
+    stBase.position.set(0, 0.04, 0);
+    standee.add(stBase);
+    const stBoard = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.95, 0.08), new THREE.MeshBasicMaterial({ map: standeeTex }));
+    stBoard.position.set(0, 1.05, 0);
+    standee.add(stBoard);
+    scene.add(standee);
+    addCollider(4.5, 14.6, 1.0, 0.6);
+
+    // 5. Tempat Sampah Stainless-Gold di Lobby
+    [[-11.4, 19.8], [2.9, 8.65]].forEach(([bx, bz]) => {
+        const bin = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.22, 0.2, 0.68, 16),
+            new THREE.MeshStandardMaterial({ color: 0x2a2a30, metalness: 0.7, roughness: 0.3 })
+        );
+        bin.position.set(bx, 0.34, bz);
+        scene.add(bin);
+        const binRim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.025, 8, 20), goldMat);
+        binRim.rotation.x = Math.PI / 2;
+        binRim.position.set(bx, 0.68, bz);
+        scene.add(binRim);
+        addCollider(bx, bz, 0.5, 0.5);
     });
 
     // Gold Walkway Runner (Hanya di Koridor: z = 8.0 sampai z = -15.5, tidak sampai Loket)
@@ -711,11 +1127,14 @@ export function initCinema3D(container, config) {
         addCorridorBench(bx, -13.2, rot); // Kursi dekat area toilet agar tidak kosong
     });
 
-    // Kursi tunggu tambahan di dinding belakang koridor mengapit pintu masuk toilet
+    // Kursi tunggu tambahan di ujung koridor mengapit pintu masuk toilet
     addCorridorBench(-4.1, -15.3, 0);
     addCorridorBench(4.1, -15.3, 0);
 
-    // Tanaman hias di sepanjang koridor (dekat gerbang, sela bangku, & dekat toilet)
+    // Tanaman hias di Lobby & sepanjang koridor
+    addPottedPlant(-6.6, 19.9);
+    addPottedPlant(0.8, 19.9);
+    addPottedPlant(12.6, 8.9);
     addPottedPlant(-2.6, 7.1);
     addPottedPlant(2.6, 7.1);
     addPottedPlant(-5.6, -10.2);
@@ -723,28 +1142,61 @@ export function initCinema3D(container, config) {
     addPottedPlant(-2.1, -15.3);
     addPottedPlant(2.1, -15.3);
 
-    // Poster Film di Tembok Koridor (di antara pintu studio, kiri & kanan)
-    posterPool.slice(0, 4).forEach((mv, idx) => {
-        const isLeft = idx % 2 === 0;
-        const cz = idx < 2 ? 0.5 : -6.5;
-        const cx = isLeft ? -6.26 : 6.26;
-        const pTex = createTextTexture([mv.title.toUpperCase(), `${mv.genre || 'Now Showing'} • ${mv.age_rating || 'SU'}`], {
-            width: 340, height: 480, bg: '#13131c', border: '#D4AF65', titleColor: '#FFD770', subColor: '#F5F3EF', fontSizeTitle: 24, fontSizeSub: 17,
-        });
-        const pFrame = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.85, 1.25), goldMat);
-        pFrame.position.set(cx, 2.35, cz);
-        scene.add(pFrame);
+    // Poster Film Lightbox Bercahaya di Tembok Koridor (kiri & kanan sepanjang lorong)
+    const corridorPosterZs = [0.5, -6.5, -13.2];
+    const lightboxGlowMat = new THREE.MeshBasicMaterial({ color: 0xffdf8e });
+    const corridorPosterBoards = [];
+    corridorPosterZs.forEach((cz, rowIdx) => {
+        [-1, 1].forEach((side, sideIdx) => {
+            const mv = posterPool[(rowIdx * 2 + sideIdx) % posterPool.length];
+            const isLeft = side < 0;
+            const cx = isLeft ? -6.26 : 6.26;
+            const faceOffset = isLeft ? 0.02 : -0.02;
 
-        const pBoard = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.72, 1.14), new THREE.MeshBasicMaterial({ map: pTex }));
-        pBoard.position.set(cx + (isLeft ? 0.02 : -0.02), 2.35, cz);
-        scene.add(pBoard);
+            const pTex = createTextTexture([mv.title.toUpperCase(), `${mv.genre || 'Now Showing'} • ${mv.age_rating || 'SU'}`], {
+                width: 340, height: 480, bg: '#13131c', border: '#D4AF65', titleColor: '#FFD770', subColor: '#F5F3EF', fontSizeTitle: 24, fontSizeSub: 17,
+            });
+            const pFrame = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.92, 1.32), goldMat);
+            pFrame.position.set(cx, 2.45, cz);
+            scene.add(pFrame);
+
+            const pBoard = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.76, 1.16), new THREE.MeshBasicMaterial({ map: pTex }));
+            pBoard.position.set(cx + faceOffset, 2.45, cz);
+            scene.add(pBoard);
+
+            const entry = { board: pBoard, movie: mv, hasPoster: false };
+            corridorPosterBoards.push(entry);
+
+            if (mv.poster_url) {
+                loadCorsImage(mv.poster_url).then((img) => {
+                    if (img) {
+                        applyPosterToBoard(pBoard, img);
+                        entry.hasPoster = true;
+                    }
+                });
+            }
+
+            // Lampu LED strip atas & bawah pada bingkai lightbox
+            [3.38, 1.52].forEach((ly) => {
+                const strip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 1.2), lightboxGlowMat);
+                strip.position.set(cx + faceOffset * 1.4, ly, cz);
+                scene.add(strip);
+            });
+
+            const pGlass = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.8, 1.2), glassMat);
+            pGlass.position.set(cx + faceOffset * 3.2, 2.45, cz);
+            scene.add(pGlass);
+        });
     });
 
     // =========================================================
     // TOILET / RESTROOM: MASUK LORONG LALU PECAH KANAN (WANITA) & KIRI (PRIA)
+    // Pintu bisa dibuka (Klik pintu / Tekan E) & ada ruangan toilet lengkap di dalamnya!
     // =========================================================
-    const toiletSignTex = createTextTexture(['TOILET / RESTROOM', '← PRIA   |   WANITA →'], {
-        width: 512, height: 140, bg: '#0c2329', border: '#38bdf8', titleColor: '#7dd3fc', subColor: '#F5F3EF', fontSizeTitle: 30, fontSizeSub: 20,
+    const interactiveDoors = [];
+
+    const toiletSignTex = createTextTexture(['TOILET / RESTROOM', '← PRIA   |   WANITA → (KLIK / TEKAN E)'], {
+        width: 560, height: 140, bg: '#0c2329', border: '#38bdf8', titleColor: '#7dd3fc', subColor: '#F5F3EF', fontSizeTitle: 28, fontSizeSub: 17,
     });
     const toiletSign = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.8, 0.2), new THREE.MeshBasicMaterial({ map: toiletSignTex }));
     toiletSign.position.set(0, 3.85, -16.0);
@@ -760,35 +1212,176 @@ export function initCinema3D(container, config) {
     toiletHallCeil.position.set(0, 3.6, -18.5);
     scene.add(toiletHallCeil);
 
-    addWall(0.3, 3.6, 4.8, -1.55, 1.8, -18.5, lobbyWallMat, true); // Dinding Kiri (Pintu Pria)
-    addWall(0.3, 3.6, 4.8, 1.55, 1.8, -18.5, lobbyWallMat, true);  // Dinding Kanan (Pintu Wanita)
-    addWall(3.4, 3.6, 0.3, 0, 1.8, -20.9, lobbyWallMat, true);     // Dinding Ujung (Wastafel)
+    // Dinding kiri & kanan lorong toilet berlubang di z = -18.4 (lebar 1.45m)
+    [-1, 1].forEach((tSide) => {
+        const wx = tSide * 1.55;
+        addWall(0.3, 3.6, 1.55, wx, 1.8, -16.9, lobbyWallMat, true);  // z: -16.12..-17.68
+        addWall(0.3, 3.6, 1.85, wx, 1.8, -20.05, lobbyWallMat, true); // z: -19.12..-20.97
+        addWall(0.3, 0.75, 1.45, wx, 3.225, -18.4, lobbyWallMat, false); // Lintel atas pintu
+    });
+    addWall(3.4, 3.6, 0.3, 0, 1.8, -20.9, lobbyWallMat, true); // Dinding ujung lorong (Wastafel)
+
+    // Meja Wastafel & Cermin di dinding ujung lorong toilet
+    const vanity = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.85, 0.55), darkWoodMat);
+    vanity.position.set(0, 0.425, -20.45);
+    scene.add(vanity);
+    const vanityTop = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.06, 0.6), new THREE.MeshStandardMaterial({ color: 0xe5e0d8, roughness: 0.2 }));
+    vanityTop.position.set(0, 0.88, -20.45);
+    scene.add(vanityTop);
+    const mirror = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.15, 0.04), new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.9, roughness: 0.08 }));
+    mirror.position.set(0, 1.75, -20.72);
+    scene.add(mirror);
+    addCollider(0, -20.45, 2.3, 0.65);
 
     const toiletLight = new THREE.PointLight(0xbae6fd, 2.4, 12, 1.3);
     toiletLight.position.set(0, 3.2, -18.3);
     scene.add(toiletLight);
 
-    // Pintu PRIA (Kiri lorong toilet) & Pintu WANITA (Kanan lorong toilet)
+    // Material untuk interior kamar mandi / toilet
+    const tileFloorMat = new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.35, metalness: 0.1 });
+    const tileWallMat = new THREE.MeshStandardMaterial({ color: 0x323844, roughness: 0.55 });
+    const porcelainMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.2, metalness: 0.05 });
+    const cubicleMat = new THREE.MeshStandardMaterial({ color: 0x1e242d, roughness: 0.6 });
+
+    function addToiletBowl(tx, tz, rotY) {
+        const bowl = new THREE.Group();
+        bowl.position.set(tx, 0, tz);
+        bowl.rotation.y = rotY;
+
+        const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.38, 12), porcelainMat);
+        ped.position.set(0, 0.19, 0);
+        bowl.add(ped);
+
+        const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.18, 0.08, 14), porcelainMat);
+        seat.position.set(0, 0.4, 0.03);
+        bowl.add(seat);
+
+        const tank = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 0.18), porcelainMat);
+        tank.position.set(0, 0.58, -0.18);
+        bowl.add(tank);
+
+        const flush = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.03, 8), goldMat);
+        flush.position.set(0, 0.8, -0.18);
+        bowl.add(flush);
+
+        scene.add(bowl);
+        addCollider(tx, tz, 0.55, 0.65);
+    }
+
+    // Pintu + Ruangan Toilet PRIA (Kiri) & WANITA (Kanan)
     [-1, 1].forEach((tSide) => {
         const isMen = tSide < 0;
-        const dx = tSide * 1.36;
+        const dx = tSide * 1.55;
         const dz = -18.4;
 
-        const dFrame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.85, 1.45), goldMat);
-        dFrame.position.set(dx, 1.425, dz);
-        scene.add(dFrame);
+    // Kusen pintu berlubang (tiang kiri, tiang kanan, palang atas — tidak menutupi bukaan)
+        const jambL = new THREE.Mesh(new THREE.BoxGeometry(0.34, 2.8, 0.1), goldMat);
+        jambL.position.set(dx, 1.4, dz + 0.72);
+        scene.add(jambL);
 
-        const dLeaf = createDetailedDoorLeaf(1.3, 2.75, isMen ? 0x1e293b : 0x3b1e2e, 1);
-        dLeaf.position.set(dx - tSide * 0.04, 1.375, dz);
-        scene.add(dLeaf);
+        const jambR = jambL.clone();
+        jambR.position.z = dz - 0.72;
+        scene.add(jambR);
+
+        const jambTop = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 1.54), goldMat);
+        jambTop.position.set(dx, 2.8, dz);
+        scene.add(jambTop);
+
+        // Pivot pintu bisa dibuka 82 derajat ke dalam ruangan toilet
+        const doorPivot = new THREE.Group();
+        doorPivot.position.set(dx, 0, dz + 0.68);
+
+        const dLeaf = createDetailedDoorLeaf(1.36, 2.75, isMen ? 0x1e293b : 0x3b1e2e, 1);
+        dLeaf.position.set(0, 1.375, -0.68);
+        dLeaf.userData.isToiletDoor = true;
+        doorPivot.add(dLeaf);
+        scene.add(doorPivot);
+
+        const doorCollider = addCollider(dx, dz, 0.35, 1.45);
+        const doorObj = {
+            pivot: doorPivot,
+            mesh: dLeaf,
+            collider: doorCollider,
+            isOpen: false,
+            openAngle: tSide > 0 ? -Math.PI * 0.45 : Math.PI * 0.45,
+            x: dx,
+            z: dz,
+            label: isMen ? 'Toilet Pria' : 'Toilet Wanita',
+        };
+        dLeaf.traverse((child) => { child.userData.toiletDoorObj = doorObj; });
+        interactiveDoors.push(doorObj);
 
         const lblTex = createTextTexture([isMen ? '← PRIA / MEN' : 'WANITA / WOMEN →'], {
             width: 280, height: 85, bg: '#0f172a', border: isMen ? '#38bdf8' : '#f472b6', titleColor: isMen ? '#7dd3fc' : '#f9a8d4', fontSizeTitle: 26,
         });
         const lbl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 1.25), new THREE.MeshBasicMaterial({ map: lblTex }));
-        lbl.position.set(dx - tSide * 0.08, 3.1, dz);
+        lbl.position.set(dx - tSide * 0.16, 3.1, dz);
         if (tSide > 0) lbl.rotation.y = Math.PI;
         scene.add(lbl);
+
+        // Bangun Ruangan Dalam Toilet (4.2m x 4.4m)
+        const roomW = 4.2;
+        const roomD = 4.5;
+        const roomCenterX = tSide * (1.55 + roomW / 2);
+        const roomFarX = tSide * (1.55 + roomW);
+        const roomCenterZ = -18.5;
+
+        const rFloor = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), tileFloorMat);
+        rFloor.rotation.x = -Math.PI / 2;
+        rFloor.position.set(roomCenterX, 0.008, roomCenterZ);
+        scene.add(rFloor);
+
+        const rCeil = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), lobbyCeilingMat);
+        rCeil.rotation.x = Math.PI / 2;
+        rCeil.position.set(roomCenterX, 3.6, roomCenterZ);
+        scene.add(rCeil);
+
+        addWall(roomW, 3.6, 0.25, roomCenterX, 1.8, -16.25, tileWallMat, true); // Front wall
+        addWall(roomW, 3.6, 0.25, roomCenterX, 1.8, -20.75, tileWallMat, true); // Back wall
+        addWall(0.25, 3.6, roomD, roomFarX, 1.8, roomCenterZ, tileWallMat, true); // Outer wall
+
+        const rLight = new THREE.PointLight(0xe0f2fe, 2.8, 12, 1.2);
+        rLight.position.set(roomCenterX, 3.2, roomCenterZ);
+        scene.add(rLight);
+
+        // 2 Bilik Kloset (Cubicles) di sisi dinding luar
+        [-19.6, -17.5].forEach((cz) => {
+            const bowlX = roomFarX - tSide * 0.75;
+            addToiletBowl(bowlX, cz, tSide > 0 ? -Math.PI / 2 : Math.PI / 2);
+
+            // Sekat partisi bilik
+            const part = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 0.08), cubicleMat);
+            part.position.set(roomFarX - tSide * 0.8, 1.1, cz + 0.95);
+            scene.add(part);
+
+            const cubDoor = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.1, 0.85), cubicleMat);
+            cubDoor.position.set(roomFarX - tSide * 1.48, 1.05, cz - 0.15);
+            scene.add(cubDoor);
+            addCollider(roomFarX - tSide * 1.48, cz, 0.2, 1.2);
+        });
+
+        // Khusus Toilet Pria: 2 Urinoir di dinding depan; Toilet Wanita: Meja Rias & Cermin besar
+        if (isMen) {
+            [-2.5, -3.5].forEach((ux) => {
+                const ur = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.65, 0.28), porcelainMat);
+                ur.position.set(ux, 1.05, -16.48);
+                scene.add(ur);
+            });
+        } else {
+            const mBench = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.75, 0.45), darkWoodMat);
+            mBench.position.set(3.4, 0.375, -16.6);
+            scene.add(mBench);
+            const mMirror = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, 0.04), new THREE.MeshStandardMaterial({ color: 0xfce7f3, metalness: 0.9, roughness: 0.08 }));
+            mMirror.position.set(3.4, 1.55, -16.38);
+            scene.add(mMirror);
+            addCollider(3.4, -16.6, 1.9, 0.55);
+        }
+
+        // Wastafel dalam ruangan toilet
+        const inSink = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.8, 0.5), porcelainMat);
+        inSink.position.set(roomCenterX - tSide * 0.4, 0.4, -20.4);
+        scene.add(inSink);
+        addCollider(roomCenterX - tSide * 0.4, -20.4, 1.4, 0.6);
     });
 
     // Render Semua Pintu Studio di KIRI & KANAN Koridor (khusus VIP ada lorong tambahan sebelum pintu!)
@@ -959,12 +1552,16 @@ export function initCinema3D(container, config) {
     screenGlow.position.set(audCenterX, 5.2, audFrontZ - 4.0);
     scene.add(screenGlow);
 
-    // Giant Cinema Screen + Main Front Speakers flanking screen
+    // Giant Cinema Screen + TMDB Live Fetch & Animated Trailer Slideshow
     const screenW = Math.min(audWidth - 3.2, 15.5);
     const screenH = 6.2;
-    const screenTex = createTextTexture([movieTitle.toUpperCase(), `${targetStudioName} • ${showtimeText}`], {
-        width: 1024, height: 420, bg: '#0E1726', border: '#D4AF65', titleColor: '#F5F3EF', subColor: '#D4AF65', fontSizeTitle: 54, fontSizeSub: 28,
-    });
+    const screenCanvas = document.createElement('canvas');
+    screenCanvas.width = 1280;
+    screenCanvas.height = 540;
+    const screenCtx = screenCanvas.getContext('2d');
+    const screenTex = new THREE.CanvasTexture(screenCanvas);
+    screenTex.colorSpace = THREE.SRGBColorSpace;
+
     const cinemaScreen = new THREE.Mesh(
         new THREE.PlaneGeometry(screenW, screenH),
         new THREE.MeshBasicMaterial({ map: screenTex })
@@ -973,12 +1570,370 @@ export function initCinema3D(container, config) {
     cinemaScreen.rotation.y = Math.PI;
     scene.add(cinemaScreen);
 
+    const tmdbScreenState = {
+        status: 'loading', // 'loading' | 'ready' | 'fallback'
+        slides: [], // { image, title, year, rating, overview, trailerKey }
+        primaryTrailerKey: null,
+        primaryTitle: movieTitle,
+        lastDraw: -1,
+        isTrailerPlaying: false,
+        cssObj: null,
+        iframeEl: null,
+    };
+
+    function stopScreenTrailer() {
+        tmdbScreenState.isTrailerPlaying = false;
+        if (tmdbScreenState.iframeEl) {
+            tmdbScreenState.iframeEl.src = 'about:blank';
+        }
+        if (tmdbScreenState.cssObj) {
+            cssScene.remove(tmdbScreenState.cssObj);
+            tmdbScreenState.cssObj = null;
+            tmdbScreenState.iframeEl = null;
+        }
+        cssRenderer.domElement.style.display = 'none';
+        auditoriumLight.intensity = 2.6;
+    }
+
+    function startScreenTrailer(trailerKey) {
+        const key = trailerKey || tmdbScreenState.primaryTrailerKey;
+        if (!key) return;
+        stopScreenTrailer();
+
+        const wrapper = document.createElement('div');
+        wrapper.style.width = '1280px';
+        wrapper.style.height = '540px';
+        wrapper.style.backgroundColor = '#000';
+        wrapper.style.overflow = 'hidden';
+        wrapper.style.pointerEvents = 'none';
+
+        const iframe = document.createElement('iframe');
+        iframe.style.width = '100%';
+        iframe.style.height = '100%';
+        iframe.style.border = '0';
+        iframe.style.pointerEvents = 'none';
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        iframe.allowFullscreen = true;
+        iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(key)}?autoplay=1&rel=0&playsinline=1&modestbranding=1`;
+        wrapper.appendChild(iframe);
+
+        const cssObj = new CSS3DObject(wrapper);
+        cssObj.position.set(audCenterX, 5.3, audFrontZ - 0.34);
+        cssObj.rotation.y = Math.PI;
+        cssObj.scale.set(screenW / 1280, screenH / 540, 1);
+        cssScene.add(cssObj);
+
+        tmdbScreenState.cssObj = cssObj;
+        tmdbScreenState.iframeEl = iframe;
+        tmdbScreenState.isTrailerPlaying = true;
+        auditoriumLight.intensity = 0.9;
+    }
+
+    function toggleScreenTrailer(moveToStudio = false) {
+        if (tmdbScreenState.isTrailerPlaying) {
+            stopScreenTrailer();
+            return false;
+        }
+        if (!tmdbScreenState.primaryTrailerKey) return false;
+        if (moveToStudio) {
+            const inAud = camera.position.x >= audStartX && camera.position.x <= audStartX + audWidth && camera.position.z <= audFrontZ + 1;
+            if (!inAud) goTo('auditorium');
+        }
+        startScreenTrailer(tmdbScreenState.primaryTrailerKey);
+        return true;
+    }
+
+    function drawCinemaScreen(timeSec) {
+        const W = screenCanvas.width;
+        const H = screenCanvas.height;
+        screenCtx.fillStyle = '#070b14';
+        screenCtx.fillRect(0, 0, W, H);
+
+        const readySlides = tmdbScreenState.slides.filter((s) => s.image);
+        let activeSlide = null;
+
+        if (readySlides.length > 0) {
+            const slideDuration = 6.5;
+            const fadeDuration = 0.85;
+            const totalIdx = Math.floor(timeSec / slideDuration);
+            const curIdx = totalIdx % readySlides.length;
+            const nextIdx = (curIdx + 1) % readySlides.length;
+            const localT = timeSec % slideDuration;
+            const progress = localT / slideDuration;
+
+            activeSlide = readySlides[curIdx];
+            const zoom = 1.0 + progress * 0.07;
+            const panX = Math.sin(curIdx * 1.7 + progress * Math.PI) * 0.6;
+            const panY = Math.cos(curIdx * 1.3 + progress * Math.PI) * 0.35;
+
+            drawCoverImage(screenCtx, activeSlide.image, W, H, zoom, panX, panY, 1);
+
+            if (readySlides.length > 1 && localT > slideDuration - fadeDuration) {
+                const fadeAlpha = (localT - (slideDuration - fadeDuration)) / fadeDuration;
+                drawCoverImage(screenCtx, readySlides[nextIdx].image, W, H, 1.0, 0, 0, Math.min(1, Math.max(0, fadeAlpha)));
+            }
+        } else {
+            // Sleek Cinema Fallback / Loading Frame
+            const bgGrad = screenCtx.createLinearGradient(0, 0, W, H);
+            bgGrad.addColorStop(0, '#0a1222');
+            bgGrad.addColorStop(0.5, '#131d33');
+            bgGrad.addColorStop(1, '#080c16');
+            screenCtx.fillStyle = bgGrad;
+            screenCtx.fillRect(0, 0, W, H);
+
+            const sweepX = W * 0.5 + Math.sin(timeSec * 0.8) * 340;
+            const glow = screenCtx.createRadialGradient(sweepX, H * 0.45, 20, sweepX, H * 0.45, 420);
+            glow.addColorStop(0, 'rgba(212, 175, 101, 0.22)');
+            glow.addColorStop(1, 'rgba(212, 175, 101, 0)');
+            screenCtx.fillStyle = glow;
+            screenCtx.fillRect(0, 0, W, H);
+
+            screenCtx.textAlign = 'center';
+            screenCtx.fillStyle = '#F5F3EF';
+            screenCtx.font = 'bold 56px Inter, system-ui, sans-serif';
+            screenCtx.fillText(movieTitle.toUpperCase().slice(0, 32), W / 2, H * 0.46);
+
+            screenCtx.fillStyle = '#D4AF65';
+            screenCtx.font = '600 26px Inter, system-ui, sans-serif';
+            const subLabel = tmdbScreenState.status === 'loading'
+                ? `${targetStudioName} • ${showtimeText} • Memuat Visual TMDB...`
+                : `${targetStudioName} • ${showtimeText}`;
+            screenCtx.fillText(subLabel, W / 2, H * 0.58);
+        }
+
+        // Cinematic top & bottom gradient scrims
+        const topScrim = screenCtx.createLinearGradient(0, 0, 0, 120);
+        topScrim.addColorStop(0, 'rgba(5, 7, 12, 0.82)');
+        topScrim.addColorStop(1, 'rgba(5, 7, 12, 0)');
+        screenCtx.fillStyle = topScrim;
+        screenCtx.fillRect(0, 0, W, 120);
+
+        const botScrim = screenCtx.createLinearGradient(0, H - 190, 0, H);
+        botScrim.addColorStop(0, 'rgba(5, 7, 12, 0)');
+        botScrim.addColorStop(0.55, 'rgba(5, 7, 12, 0.72)');
+        botScrim.addColorStop(1, 'rgba(5, 7, 12, 0.94)');
+        screenCtx.fillStyle = botScrim;
+        screenCtx.fillRect(0, H - 190, W, 190);
+
+        // Top-left live badge & TMDB rating
+        const pulse = 0.65 + 0.35 * Math.sin(timeSec * 4.0);
+        screenCtx.fillStyle = `rgba(220, 38, 38, ${pulse.toFixed(2)})`;
+        screenCtx.fillRect(36, 28, 178, 34);
+        screenCtx.textAlign = 'center';
+        screenCtx.fillStyle = '#FFFFFF';
+        screenCtx.font = 'bold 17px Inter, system-ui, sans-serif';
+        screenCtx.fillText('● NOW SHOWING', 125, 51);
+
+        if (activeSlide) {
+            screenCtx.textAlign = 'left';
+            screenCtx.fillStyle = 'rgba(15, 17, 24, 0.78)';
+            screenCtx.fillRect(226, 28, 220, 34);
+            screenCtx.fillStyle = '#FFD770';
+            screenCtx.font = 'bold 17px Inter, system-ui, sans-serif';
+            const metaBadge = `★ ${activeSlide.rating}  •  ${activeSlide.year || 'LIVE'}  •  TMDB`;
+            screenCtx.fillText(metaBadge, 240, 51);
+
+            // Bottom-left title, studio/showtime, & overview
+            screenCtx.fillStyle = '#FFFFFF';
+            screenCtx.font = 'bold 38px Inter, system-ui, sans-serif';
+            screenCtx.fillText((activeSlide.title || movieTitle).toUpperCase().slice(0, 38), 38, H - 96);
+
+            screenCtx.fillStyle = '#D4AF65';
+            screenCtx.font = '600 20px Inter, system-ui, sans-serif';
+            screenCtx.fillText(`${targetStudioName}  •  ${showtimeText}`, 38, H - 62);
+
+            if (activeSlide.overview) {
+                screenCtx.fillStyle = '#D1D5DB';
+                screenCtx.font = '400 17px Inter, system-ui, sans-serif';
+                const clipped = activeSlide.overview.length > 96
+                    ? `${activeSlide.overview.slice(0, 93)}...`
+                    : activeSlide.overview;
+                screenCtx.fillText(clipped, 38, H - 30);
+            }
+
+            // Bottom-right trailer hint & slide dots
+            const trailerKey = activeSlide.trailerKey || tmdbScreenState.primaryTrailerKey;
+            if (trailerKey) {
+                screenCtx.fillStyle = 'rgba(212, 175, 101, 0.92)';
+                screenCtx.fillRect(W - 284, H - 68, 246, 38);
+                screenCtx.textAlign = 'center';
+                screenCtx.fillStyle = '#0A0A0D';
+                screenCtx.font = 'bold 16px Inter, system-ui, sans-serif';
+                screenCtx.fillText('▶ KLIK LAYAR: TONTON TRAILER', W - 161, H - 43);
+            }
+
+            if (readySlides.length > 1) {
+                const curIdx = Math.floor(timeSec / 6.5) % readySlides.length;
+                const startDotX = W - 38 - (readySlides.length - 1) * 18;
+                readySlides.forEach((_, idx) => {
+                    screenCtx.beginPath();
+                    screenCtx.arc(startDotX + idx * 18, 45, idx === curIdx ? 5.5 : 3.5, 0, Math.PI * 2);
+                    screenCtx.fillStyle = idx === curIdx ? '#FFD770' : 'rgba(255,255,255,0.4)';
+                    screenCtx.fill();
+                });
+            }
+        }
+
+        // Subtle gold border frame
+        screenCtx.strokeStyle = 'rgba(212, 175, 101, 0.55)';
+        screenCtx.lineWidth = 4;
+        screenCtx.strokeRect(4, 4, W - 8, H - 8);
+
+        screenTex.needsUpdate = true;
+    }
+
+    drawCinemaScreen(0);
+
+    async function fetchTmdbCinemaScreen() {
+        try {
+            const cleanTitle = (movieTitle || '')
+                .replace(/\s*\([^)]*\)\s*/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            const [searchRawRes, searchCleanRes, nowPlayingRes] = await Promise.all([
+                movieTitle && movieTitle !== 'Now Showing'
+                    ? fetch(`${TMDB_BASE_URL}/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(movieTitle)}`).then((r) => r.json()).catch(() => null)
+                    : Promise.resolve(null),
+                cleanTitle && cleanTitle !== movieTitle && cleanTitle !== 'Now Showing'
+                    ? fetch(`${TMDB_BASE_URL}/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(cleanTitle)}`).then((r) => r.json()).catch(() => null)
+                    : Promise.resolve(null),
+                fetch(`${TMDB_BASE_URL}/movie/now_playing?api_key=${TMDB_API_KEY}`).then((r) => r.json()).catch(() => null),
+            ]);
+
+            const nowPlaying = (nowPlayingRes?.results || []).filter((m) => m.backdrop_path);
+            const searchCandidates = [
+                ...(searchRawRes?.results || []),
+                ...(searchCleanRes?.results || []),
+            ].filter((m, idx, arr) => m && m.id && arr.findIndex((x) => x.id === m.id) === idx);
+
+            const searchMatch = searchCandidates.find((m) => m.backdrop_path) || searchCandidates[0] || null;
+            const primaryMovie = searchMatch || nowPlaying[0] || null;
+
+            if (!primaryMovie) {
+                tmdbScreenState.status = 'fallback';
+                return;
+            }
+
+            tmdbScreenState.primaryTitle = primaryMovie.title || movieTitle;
+
+            const pickYoutubeTrailer = async (tmdbId) => {
+                if (!tmdbId) return null;
+                const vRes = await fetch(`${TMDB_BASE_URL}/movie/${tmdbId}/videos?api_key=${TMDB_API_KEY}`).then((r) => r.json()).catch(() => null);
+                const list = vRes?.results || [];
+                const found = list.find((v) => v.site === 'YouTube' && v.type === 'Trailer')
+                    || list.find((v) => v.site === 'YouTube' && v.type === 'Teaser')
+                    || list.find((v) => v.site === 'YouTube');
+                return found?.key || null;
+            };
+
+            const [primaryKey, imagesRes] = await Promise.all([
+                pickYoutubeTrailer(primaryMovie.id),
+                fetch(`${TMDB_BASE_URL}/movie/${primaryMovie.id}/images?api_key=${TMDB_API_KEY}`).then((r) => r.json()).catch(() => null),
+            ]);
+
+            let resolvedTrailerKey = primaryKey;
+            if (!resolvedTrailerKey && searchCandidates.length > 1) {
+                for (const alt of searchCandidates.slice(1, 3)) {
+                    resolvedTrailerKey = await pickYoutubeTrailer(alt.id);
+                    if (resolvedTrailerKey) break;
+                }
+            }
+            if (!resolvedTrailerKey && nowPlaying[0]) {
+                resolvedTrailerKey = await pickYoutubeTrailer(nowPlaying[0].id);
+            }
+            tmdbScreenState.primaryTrailerKey = resolvedTrailerKey;
+
+            const slideSpecs = [];
+            if (primaryMovie.backdrop_path) {
+                slideSpecs.push({
+                    url: `${TMDB_BACKDROP_URL}${primaryMovie.backdrop_path}`,
+                    title: primaryMovie.title,
+                    year: (primaryMovie.release_date || '').slice(0, 4),
+                    rating: Number(primaryMovie.vote_average || 0).toFixed(1),
+                    overview: primaryMovie.overview || '',
+                    trailerKey: tmdbScreenState.primaryTrailerKey,
+                });
+            }
+
+            const extraBackdrops = (imagesRes?.backdrops || [])
+                .filter((b) => b.file_path && b.file_path !== primaryMovie.backdrop_path)
+                .slice(0, 2);
+            extraBackdrops.forEach((b) => {
+                slideSpecs.push({
+                    url: `${TMDB_BACKDROP_URL}${b.file_path}`,
+                    title: primaryMovie.title,
+                    year: (primaryMovie.release_date || '').slice(0, 4),
+                    rating: Number(primaryMovie.vote_average || 0).toFixed(1),
+                    overview: primaryMovie.overview || '',
+                    trailerKey: tmdbScreenState.primaryTrailerKey,
+                });
+            });
+
+            // Also include up to 4 live Now Playing movies from TMDB
+            nowPlaying
+                .filter((m) => m.id !== primaryMovie.id)
+                .slice(0, 4)
+                .forEach((m) => {
+                    slideSpecs.push({
+                        url: `${TMDB_BACKDROP_URL}${m.backdrop_path}`,
+                        title: m.title,
+                        year: (m.release_date || '').slice(0, 4),
+                        rating: Number(m.vote_average || 0).toFixed(1),
+                        overview: m.overview || '',
+                        trailerKey: null,
+                    });
+                });
+
+            // Update lobby & corridor poster lightboxes with live TMDB posters if not already loaded from DB
+            const tmdbPosterMovies = nowPlaying.filter((m) => m.poster_path);
+            if (tmdbPosterMovies.length > 0) {
+                [...lobbyPosterBoards, ...corridorPosterBoards].forEach(async (entry, idx) => {
+                    if (entry.hasPoster) return;
+                    const m = tmdbPosterMovies[idx % tmdbPosterMovies.length];
+                    const posterImg = await loadCorsImage(`${TMDB_POSTER_URL}${m.poster_path}`);
+                    if (posterImg && !entry.hasPoster) {
+                        applyPosterToBoard(entry.board, posterImg);
+                        entry.hasPoster = true;
+                    }
+                });
+            }
+
+            // Load slide backdrop images progressively
+            await Promise.all(slideSpecs.map(async (spec) => {
+                const img = await loadCorsImage(spec.url);
+                if (img) {
+                    tmdbScreenState.slides.push({ ...spec, image: img });
+                    tmdbScreenState.status = 'ready';
+                }
+            }));
+
+            if (tmdbScreenState.slides.length === 0) {
+                tmdbScreenState.status = 'fallback';
+            }
+        } catch (_) {
+            tmdbScreenState.status = 'fallback';
+        }
+    }
+
+    fetchTmdbCinemaScreen();
+
     const screenFrame = new THREE.Mesh(
         new THREE.BoxGeometry(screenW + 0.5, screenH + 0.5, 0.15),
         new THREE.MeshStandardMaterial({ color: 0x1a1510, roughness: 0.5 })
     );
     screenFrame.position.set(audCenterX, 5.3, audFrontZ - 0.24);
     scene.add(screenFrame);
+
+    // Tirai Beludru Panggung di sisi kiri & kanan Layar Bioskop
+    [-1, 1].forEach((cSide) => {
+        const curtain = new THREE.Mesh(
+            new THREE.BoxGeometry(0.9, screenH + 0.8, 0.45),
+            new THREE.MeshStandardMaterial({ color: 0x3f0d16, roughness: 0.9 })
+        );
+        curtain.position.set(audCenterX + cSide * (screenW / 2 + 0.5), 5.3, audFrontZ - 0.35);
+        scene.add(curtain);
+    });
 
     // Main Front Cinema Speakers (Left & Right of Screen)
     addCinemaSpeaker(audCenterX - screenW / 2 - 0.7, 3.8, audFrontZ - 0.5, Math.PI, 1.45);
@@ -1000,6 +1955,22 @@ export function initCinema3D(container, config) {
     projLens.rotation.x = Math.PI / 2;
     projLens.position.set(audCenterX, 7.6, audBackZ + 0.32);
     scene.add(projLens);
+
+    // Berkas Cahaya Proyektor (Projector Light Beam) menuju layar bioskop
+    const beamLen = Math.abs(audFrontZ - audBackZ) - 1.2;
+    const beamGeo = new THREE.ConeGeometry(screenW * 0.42, beamLen, 24, 1, true);
+    const beamMat = new THREE.MeshBasicMaterial({
+        color: 0xa5d8ff,
+        transparent: true,
+        opacity: 0.055,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+    });
+    const projBeam = new THREE.Mesh(beamGeo, beamMat);
+    projBeam.position.set(audCenterX, 6.45, (audFrontZ + audBackZ) / 2);
+    projBeam.rotation.x = -Math.PI / 2 + 0.08;
+    scene.add(projBeam);
 
     // Pintu Keluar Studio (EXIT) di bawah layar di dinding seberang pintu masuk
     const exitTex = createTextTexture(['EXIT / KELUAR'], {
@@ -1100,6 +2071,20 @@ export function initCinema3D(container, config) {
             scene.add(strip);
         });
 
+        // Penanda huruf baris (A, B, C...) di tepi tangga lorong tengah
+        const rowBadgeTex = createTextTexture([rowLabel], {
+            width: 96, height: 96, bg: '#161109', border: '#D4AF65', titleColor: '#FFD770', fontSizeTitle: 54,
+        });
+        [-1, 1].forEach((side) => {
+            const rBadge = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.3, 0.3),
+                new THREE.MeshBasicMaterial({ map: rowBadgeTex })
+            );
+            rBadge.rotation.x = -Math.PI / 2;
+            rBadge.position.set(audCenterX + side * (centerAisleGap / 2 - 0.2), rowY + 0.02, rowZ);
+            scene.add(rBadge);
+        });
+
         // Split seats into Left Wing & Right Wing, flush toward side walls, leaving ONLY center aisle open
         const halfIdx = Math.ceil(seats.length / 2);
 
@@ -1140,6 +2125,25 @@ export function initCinema3D(container, config) {
             // Collider ramping hanya pada sandaran kursi agar lorong baris kursi (cell) bisa dimasuki & dilalui!
             addCollider(seatX, rowZ - 0.16, 0.52, 0.34);
 
+            if (isSold) {
+                // Penonton duduk di kursi yang sudah terjual (vibes bioskop ramai!)
+                const viewer = new THREE.Group();
+                const vShirt = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.36, 0.48, 0.22),
+                    new THREE.MeshStandardMaterial({ color: 0x262632, roughness: 0.8 })
+                );
+                vShirt.position.set(0, 0.65, 0.04);
+                viewer.add(vShirt);
+
+                const vHead = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.13, 10, 10),
+                    new THREE.MeshStandardMaterial({ color: 0x3b302a, roughness: 0.8 })
+                );
+                vHead.position.set(0, 1.02, 0.04);
+                viewer.add(vHead);
+                seatGroup.add(viewer);
+            }
+
             if (isMine) {
                 const beacon = new THREE.Mesh(
                     new THREE.OctahedronGeometry(0.18, 0),
@@ -1170,11 +2174,103 @@ export function initCinema3D(container, config) {
     });
 
     // =========================================================
-    // 5. FIRST-PERSON CAMERA, COLLISION-SAFE MOVEMENT & AUTO-TOUR
+    // 5. PETUGAS & PENGUNJUNG BIOSKOP (Agar Bioskop Terlihat Ramai & Hidup)
+    // =========================================================
+    const walkers = [];
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xe2b494, roughness: 0.7 });
+
+    function addCinemaPerson({ x, z, rotY = 0, shirt = 0x1e293b, pants = 0x111827, sitting = false, walkTo = null }) {
+        const person = new THREE.Group();
+        person.position.set(x, sitting ? -0.25 : 0, z);
+        person.rotation.y = rotY;
+
+        const shirtMat = new THREE.MeshStandardMaterial({ color: shirt, roughness: 0.7 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: pants, roughness: 0.8 });
+
+        const legGeo = new THREE.BoxGeometry(0.14, sitting ? 0.45 : 0.78, 0.16);
+        const legL = new THREE.Mesh(legGeo, pantsMat);
+        legL.position.set(-0.1, sitting ? 0.42 : 0.39, sitting ? 0.14 : 0);
+        if (sitting) legL.rotation.x = -Math.PI / 2.2;
+        person.add(legL);
+
+        const legR = legL.clone();
+        legR.position.x = 0.1;
+        person.add(legR);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.56, 0.22), shirtMat);
+        torso.position.set(0, 1.04, 0);
+        person.add(torso);
+
+        const armGeo = new THREE.BoxGeometry(0.11, 0.48, 0.12);
+        const armL = new THREE.Mesh(armGeo, shirtMat);
+        armL.position.set(-0.26, 1.02, 0);
+        person.add(armL);
+
+        const armR = armL.clone();
+        armR.position.x = 0.26;
+        person.add(armR);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), skinMat);
+        head.position.set(0, 1.48, 0);
+        person.add(head);
+
+        const hair = new THREE.Mesh(
+            new THREE.SphereGeometry(0.145, 14, 14, 0, Math.PI * 2, 0, Math.PI * 0.55),
+            new THREE.MeshStandardMaterial({ color: 0x181412, roughness: 0.9 })
+        );
+        hair.position.set(0, 1.5, 0);
+        person.add(hair);
+
+        scene.add(person);
+
+        if (walkTo) {
+            walkers.push({
+                group: person,
+                legL,
+                legR,
+                armL,
+                armR,
+                x1: x,
+                z1: z,
+                x2: walkTo.x,
+                z2: walkTo.z,
+                speed: walkTo.speed || 0.22,
+                phase: Math.random() * Math.PI * 2,
+            });
+        }
+    }
+
+    // Petugas di Loket Tiket, F&B, & Pos Scanner
+    addCinemaPerson({ x: -12.6, z: 11.4, rotY: Math.PI / 2, shirt: 0xd4af65, pants: 0x111827 });
+    addCinemaPerson({ x: -12.6, z: 16.9, rotY: Math.PI / 2, shirt: 0xd4af65, pants: 0x111827 });
+    addCinemaPerson({ x: -1.3, z: 18.8, rotY: 0, shirt: 0xd4af65, pants: 0x111827 });
+
+    // Pengunjung antre di Loket & F&B
+    addCinemaPerson({ x: -10.2, z: 10.9, rotY: -Math.PI / 2, shirt: 0x3b82f6 });
+    addCinemaPerson({ x: -10.2, z: 12.1, rotY: -Math.PI / 2, shirt: 0xec4899 });
+    addCinemaPerson({ x: -10.2, z: 16.5, rotY: -Math.PI / 2, shirt: 0x10b981 });
+    addCinemaPerson({ x: -10.2, z: 17.5, rotY: -Math.PI / 2, shirt: 0xf59e0b });
+
+    // Pengunjung duduk santai di Sofa Lobby & Bangku Koridor
+    addCinemaPerson({ x: 11.0, z: 10.4, rotY: -Math.PI / 2, shirt: 0x8b5cf6, sitting: true });
+    addCinemaPerson({ x: 11.0, z: 14.8, rotY: -Math.PI / 2, shirt: 0x06b6d4, sitting: true });
+    addCinemaPerson({ x: -5.2, z: 0.4, rotY: Math.PI / 2, shirt: 0xf43f5e, sitting: true });
+    addCinemaPerson({ x: 5.2, z: -6.4, rotY: -Math.PI / 2, shirt: 0x22c55e, sitting: true });
+
+    // Pengunjung berjalan santai di Lobby & Koridor
+    addCinemaPerson({ x: -3.5, z: 16.0, shirt: 0x6366f1, walkTo: { x: 4.5, z: 11.5, speed: 0.25 } });
+    addCinemaPerson({ x: 2.2, z: 17.2, shirt: 0xeab308, walkTo: { x: -4.5, z: 11.0, speed: 0.2 } });
+    addCinemaPerson({ x: -1.8, z: 3.5, shirt: 0x14b8a6, walkTo: { x: 1.8, z: -9.5, speed: 0.18 } });
+
+    // =========================================================
+    // 6. FIRST-PERSON CAMERA, COLLISION-SAFE MOVEMENT & AUTO-TOUR
     // =========================================================
     let yaw = 0;
     let pitch = -0.04;
     const keys = {};
+    let analogX = 0;
+    let analogY = 0;
+    let lastDoorProximityKey = '';
     let isDragging = false;
     let lastMouseX = 0;
     let lastMouseY = 0;
@@ -1236,11 +2332,59 @@ export function initCinema3D(container, config) {
     }
 
     const canvasEl = renderer.domElement;
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+
+    function toggleNearestOrClickedToiletDoor(targetDoorObj = null, notifyIfNone = false) {
+        let door = targetDoorObj;
+        if (!door) {
+            let bestDist = 3.2;
+            interactiveDoors.forEach((d) => {
+                const dist = Math.hypot(camera.position.x - d.x, camera.position.z - d.z);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    door = d;
+                }
+            });
+        }
+        if (!door) {
+            if (notifyIfNone) onZoneChange('Dekati pintu toilet untuk buka/tutup');
+            return false;
+        }
+        door.isOpen = !door.isOpen;
+        door.collider.active = !door.isOpen;
+        onZoneChange(door.isOpen ? `${door.label} Dibuka` : `${door.label} Ditutup`);
+        return true;
+    }
+
     canvasEl.addEventListener('mousedown', (e) => {
+        downPos = { x: e.clientX, y: e.clientY };
         if (document.pointerLockElement === canvasEl) return;
         isDragging = true;
         lastMouseX = e.clientX;
         lastMouseY = e.clientY;
+    });
+
+    canvasEl.addEventListener('click', (e) => {
+        const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+        if (moved > 6) return;
+        const rect = canvasEl.getBoundingClientRect();
+        pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNdc, camera);
+        const hits = raycaster.intersectObjects(interactiveDoors.map(d => d.pivot), true);
+        if (hits.length > 0 && hits[0].distance < 5.5) {
+            const obj = hits[0].object.userData.toiletDoorObj;
+            if (obj) {
+                toggleNearestOrClickedToiletDoor(obj);
+                return;
+            }
+        }
+        const screenHits = raycaster.intersectObject(cinemaScreen, false);
+        if (screenHits.length > 0 && tmdbScreenState.primaryTrailerKey) {
+            toggleScreenTrailer(false);
+        }
     });
 
     window.addEventListener('mouseup', () => { isDragging = false; });
@@ -1271,10 +2415,10 @@ export function initCinema3D(container, config) {
     let lastTouchY = 0;
 
     canvasEl.addEventListener('touchstart', (e) => {
-        if (e.touches.length === 1) {
-            touchLookId = e.touches[0].identifier;
-            lastTouchX = e.touches[0].clientX;
-            lastTouchY = e.touches[0].clientY;
+        if (touchLookId === null && e.changedTouches.length > 0) {
+            touchLookId = e.changedTouches[0].identifier;
+            lastTouchX = e.changedTouches[0].clientX;
+            lastTouchY = e.changedTouches[0].clientY;
         }
     }, { passive: true });
 
@@ -1296,9 +2440,16 @@ export function initCinema3D(container, config) {
         }
     }, { passive: true });
 
-    canvasEl.addEventListener('touchend', () => {
-        touchLookId = null;
-    }, { passive: true });
+    const clearTouchLook = (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === touchLookId) {
+                touchLookId = null;
+                break;
+            }
+        }
+    };
+    canvasEl.addEventListener('touchend', clearTouchLook, { passive: true });
+    canvasEl.addEventListener('touchcancel', clearTouchLook, { passive: true });
 
     const onKeyDown = (e) => {
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
@@ -1308,6 +2459,9 @@ export function initCinema3D(container, config) {
             tweenTarget = null;
             isSeated = false;
             keys[code] = true;
+        }
+        if (code === 'KeyE') {
+            toggleNearestOrClickedToiletDoor();
         }
         if (code === 'ShiftLeft' || code === 'ShiftRight') keys.Shift = true;
     };
@@ -1323,6 +2477,7 @@ export function initCinema3D(container, config) {
         camera.aspect = container.clientWidth / container.clientHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(container.clientWidth, container.clientHeight);
+        cssRenderer.setSize(container.clientWidth, container.clientHeight);
     };
     window.addEventListener('resize', onResize);
 
@@ -1337,6 +2492,60 @@ export function initCinema3D(container, config) {
         beacons.forEach((b, idx) => {
             b.rotation.y = t * 2.2 + idx;
             b.position.y = 1.55 + Math.sin(t * 3 + idx) * 0.1;
+        });
+
+        // Subtle projector beam shimmer
+        beamMat.opacity = 0.048 + Math.sin(t * 6.5) * 0.012;
+
+        // Update Layar LED Animasi Lobby (~20 fps)
+        if (t - ledLastDraw >= 0.05) {
+            ledLastDraw = t;
+            drawAnimatedLedScreen(t);
+        }
+
+        // Update Layar Bioskop 3D TMDB (~24 fps)
+        if (t - tmdbScreenState.lastDraw >= 0.042) {
+            tmdbScreenState.lastDraw = t;
+            drawCinemaScreen(t);
+        }
+
+        // Animasi pintu toilet buka/tutup & deteksi jarak pintu terdekat
+        let nearestDoor = null;
+        let nearestDoorDist = 3.2;
+        interactiveDoors.forEach((d) => {
+            const targetRot = d.isOpen ? d.openAngle : 0;
+            d.pivot.rotation.y += (targetRot - d.pivot.rotation.y) * 0.12;
+            const dist = Math.hypot(camera.position.x - d.x, camera.position.z - d.z);
+            if (dist < nearestDoorDist) {
+                nearestDoorDist = dist;
+                nearestDoor = d;
+            }
+        });
+        const proxKey = nearestDoor ? `${nearestDoor.label}:${nearestDoor.isOpen}` : 'none';
+        if (proxKey !== lastDoorProximityKey) {
+            lastDoorProximityKey = proxKey;
+            onDoorProximity(nearestDoor ? { near: true, isOpen: nearestDoor.isOpen, label: nearestDoor.label } : { near: false, isOpen: false, label: '' });
+        }
+
+        // Animasi pengunjung bioskop berjalan santai
+        walkers.forEach((w) => {
+            const pingpong = (Math.sin(t * w.speed + w.phase) + 1) * 0.5;
+            const prevX = w.group.position.x;
+            const prevZ = w.group.position.z;
+            const nx = w.x1 + (w.x2 - w.x1) * pingpong;
+            const nz = w.z1 + (w.z2 - w.z1) * pingpong;
+            w.group.position.x = nx;
+            w.group.position.z = nz;
+            const dx = nx - prevX;
+            const dz = nz - prevZ;
+            if (Math.hypot(dx, dz) > 0.0001) {
+                w.group.rotation.y = Math.atan2(dx, dz);
+            }
+            const swing = Math.sin(t * 5 + w.phase) * 0.35;
+            w.legL.rotation.x = swing;
+            w.legR.rotation.x = -swing;
+            w.armL.rotation.x = -swing * 0.7;
+            w.armR.rotation.x = swing * 0.7;
         });
 
         if (tweenTarget) {
@@ -1373,10 +2582,21 @@ export function initCinema3D(container, config) {
             let moveX = 0;
             let moveZ = 0;
 
-            if (keys.KeyW || keys.ArrowUp) { moveX += forwardX * speed; moveZ += forwardZ * speed; }
-            if (keys.KeyS || keys.ArrowDown) { moveX -= forwardX * speed; moveZ -= forwardZ * speed; }
-            if (keys.KeyA || keys.ArrowLeft) { moveX -= rightX * speed; moveZ -= rightZ * speed; }
-            if (keys.KeyD || keys.ArrowRight) { moveX += rightX * speed; moveZ += rightZ * speed; }
+            let inputForward = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + analogY;
+            let inputStrafe = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + analogX;
+            const inputMag = Math.hypot(inputForward, inputStrafe);
+            if (inputMag > 1) {
+                inputForward /= inputMag;
+                inputStrafe /= inputMag;
+            }
+            if (inputForward !== 0) {
+                moveX += forwardX * speed * inputForward;
+                moveZ += forwardZ * speed * inputForward;
+            }
+            if (inputStrafe !== 0) {
+                moveX += rightX * speed * inputStrafe;
+                moveZ += rightZ * speed * inputStrafe;
+            }
 
             const inAuditorium = camera.position.x >= audStartX && camera.position.x <= audStartX + audWidth && camera.position.z <= audFrontZ;
             const playerRadius = inAuditorium ? 0.24 : 0.42;
@@ -1404,6 +2624,20 @@ export function initCinema3D(container, config) {
         camera.rotation.x = pitch;
 
         renderer.render(scene, camera);
+
+        const inAudForScreen =
+            camera.position.x >= audStartX - 0.8 &&
+            camera.position.x <= audStartX + audWidth + 0.8 &&
+            camera.position.z <= audFrontZ - 0.1;
+
+        if (tmdbScreenState.isTrailerPlaying && inAudForScreen) {
+            if (cssRenderer.domElement.style.display !== 'block') {
+                cssRenderer.domElement.style.display = 'block';
+            }
+            cssRenderer.render(cssScene, camera);
+        } else if (cssRenderer.domElement.style.display !== 'none') {
+            cssRenderer.domElement.style.display = 'none';
+        }
     }
 
     animate();
@@ -1420,9 +2654,23 @@ export function initCinema3D(container, config) {
             }
             keys[code] = active;
         },
+        setAnalog: (x, y) => {
+            if (Math.hypot(x, y) > 0.04) {
+                tourActive = false;
+                tweenTarget = null;
+                isSeated = false;
+            }
+            analogX = Math.max(-1, Math.min(1, x));
+            analogY = Math.max(-1, Math.min(1, y));
+        },
+        toggleDoor: () => toggleNearestOrClickedToiletDoor(null, true),
+        playTrailer: () => toggleScreenTrailer(true),
+        stopTrailer: () => stopScreenTrailer(),
         resize: onResize,
         destroy: () => {
             if (animId) cancelAnimationFrame(animId);
+            stopScreenTrailer();
+            cssRenderer.domElement.remove();
             window.removeEventListener('keydown', onKeyDown);
             window.removeEventListener('keyup', onKeyUp);
             window.removeEventListener('resize', onResize);

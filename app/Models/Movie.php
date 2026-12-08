@@ -13,7 +13,15 @@ class Movie extends Model
     protected $casts = ['release_date' => 'date'];
     public function getPosterUrlAttribute()
     {
-        return $this->poster ? Storage::url($this->poster) : 'https://via.placeholder.com/300x450/17171B/D4AF65?text=' . urlencode($this->title);
+        if (!$this->poster) {
+            return 'https://via.placeholder.com/300x450/17171B/D4AF65?text=' . urlencode($this->title);
+        }
+
+        if (str_starts_with($this->poster, 'http://') || str_starts_with($this->poster, 'https://')) {
+            return $this->poster;
+        }
+
+        return Storage::url($this->poster);
     }
     public function getStatusLabelAttribute()
     {

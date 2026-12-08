@@ -103,7 +103,14 @@ class GuestController extends Controller
         $nowShowingMovies = Movie::where('status', 'now_showing')
             ->orderBy('title')
             ->take(6)
-            ->get(['id', 'title', 'genre', 'age_rating']);
+            ->get(['id', 'title', 'genre', 'age_rating', 'poster'])
+            ->map(fn ($m) => [
+                'id' => $m->id,
+                'title' => $m->title,
+                'genre' => $m->genre,
+                'age_rating' => $m->age_rating,
+                'poster_url' => $m->poster ? $m->poster_url : null,
+            ]);
 
         return view('guest.index', [
             'code' => $code,

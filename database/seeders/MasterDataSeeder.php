@@ -33,7 +33,7 @@ class MasterDataSeeder extends Seeder
             }
         }
         $movies = [
-            ['Avengers: Legacy', 'Action', '135', '13+', 'Joe Russo', 'now_showing', '2025-05-02', 'Para pahlawan bersatu menghadapi ancaman multiverse baru yang mengancam keseimbangan dunia.'],
+            ['300', 'Action, Adventure, War', '117', '18+', 'Zack Snyder', 'now_showing', '2006-12-09', 'Raja Leonidas memimpin 300 prajurit Sparta menghadapi pasukan besar Kekaisaran Persia dalam Pertempuran Thermopylae.'],
             ['Dune: Part Two', 'Sci-Fi', '166', '13+', 'Denis Villeneuve', 'now_showing', '2025-03-01', 'Paul Atreides bersatu dengan bangsa Fremen untuk membalas kehancuran keluarganya di Arrakis.'],
             ['Fast & Furious 11', 'Action', '145', '13+', 'Justin Lin', 'now_showing', '2025-04-18', 'Dom Toretto dan keluarganya menghadapi misi terakhir berkecepatan tinggi lintas benua.'],
             ['Avatar: Fire and Ash', 'Sci-Fi, Adventure', '192', '13+', 'James Cameron', 'now_showing', '2025-12-19', 'Jake Sully dan Neytiri menjelajahi wilayah vulkanik Pandora dan bertemu suku Na\'vi baru yang penuh misteri.'],

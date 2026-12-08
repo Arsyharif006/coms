@@ -105,7 +105,7 @@
                 <span class="text-[11px] uppercase tracking-widest text-muted mr-1 shrink-0">Sorotan:</span>
                 @foreach($heroMovies as $idx => $hero)
                 <button type="button"
-                        class="hero-dot px-3 py-1.5 rounded-lg text-xs font-medium border transition shrink-0 {{ $idx === 0 ? 'bg-gold/15 border-gold text-gold' : 'bg-elevated/80 border-borderdark text-secondarytext hover:text-primarytext' }}"
+                        class="hero-dot px-3 py-1.5 rounded-lg text-xs font-medium border transition shrink-0 {{ $idx === 0 ? 'bg-gold/15 border-gold text-gold' : 'bg-elevated/80 border-borderdark text-white hover:text-gold' }}"
                         data-target="{{ $idx }}">
                     {{ \Illuminate\Support\Str::limit($hero->title, 24) }}
                 </button>
@@ -226,7 +226,7 @@
                 {{-- Card Body --}}
                 <div class="p-3 sm:p-4 flex-1 flex flex-col justify-between">
                     <div>
-                        <h3 class="font-bold text-xs sm:text-base leading-snug group-hover:text-gold transition line-clamp-2">
+                        <h3 class="font-bold text-xs sm:text-base leading-snug text-white group-hover:text-gold transition line-clamp-2">
                             {{ $m->title }}
                         </h3>
                         <p class="text-[11px] sm:text-xs text-muted mt-1">{{ $m->genre }} • {{ $m->duration }} mnt</p>
@@ -295,7 +295,7 @@
                 </div>
                 <div class="p-4 flex-1 flex flex-col justify-between">
                     <div>
-                        <h3 class="font-bold text-sm sm:text-base leading-snug group-hover:text-gold transition line-clamp-2">
+                        <h3 class="font-bold text-sm sm:text-base leading-snug text-white group-hover:text-gold transition line-clamp-2">
                             {{ $m->title }}
                         </h3>
                         <p class="text-xs text-muted mt-1.5">{{ $m->genre }} • {{ $m->duration }} mnt</p>
@@ -387,7 +387,7 @@
                 d.classList.toggle('text-gold', active);
                 d.classList.toggle('bg-elevated/80', !active);
                 d.classList.toggle('border-borderdark', !active);
-                d.classList.toggle('text-secondarytext', !active);
+                d.classList.toggle('text-white', !active);
             });
         });
     });
