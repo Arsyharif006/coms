@@ -35,20 +35,20 @@
             </div>
         </form>
 
-        @if($notFound)
-        <div class="mt-5 bg-dangerx/10 border border-dangerx/30 text-dangerx text-sm rounded-xl p-4 max-w-2xl flex items-start gap-3">
-            <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <div>
-                <p class="font-semibold">Transaksi tidak ditemukan</p>
-                <p class="text-xs text-dangerx/80 mt-0.5">Kode <b class="font-mono">{{ $code }}</b> tidak terdaftar. Pastikan penulisan sesuai dengan yang tertera pada struk Anda.</p>
-            </div>
+        {{-- Jam Realtime (WIB) --}}
+        <div class="mt-4 flex items-center gap-2 text-xs text-secondarytext">
+            <span class="w-2 h-2 rounded-full bg-successx animate-pulse"></span>
+            <span class="text-muted uppercase tracking-wider text-[10px]">Waktu Sekarang (WIB)</span>
+            <span id="live-clock" class="font-mono font-bold text-gold text-sm">--:--:--</span>
+            <span id="live-clock-date" class="text-muted"></span>
         </div>
+
+        @if($notFound)
+        <p class="mt-5 text-sm font-medium text-white" style="color: #FFFFFF;">Transaksi yang dicari tidak ada / sudah kadaluarsa.</p>
         @endif
     </section>
 
-    @if($sale)
+    @if($sale && !$expired)
     @php
         $allSeatsFlat = $seatGroups->flatten();
         $activeSeatsCount = $allSeatsFlat->where('is_active', true)->count();
@@ -98,6 +98,23 @@
                     </span>
                 </div>
             </div>
+
+            {{-- Masa Berlaku Tiket (realtime) --}}
+            @if($sale->status === 'paid')
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/30 bg-gold/5 px-4 py-3">
+                <div class="flex items-center gap-2 text-xs">
+                    <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span class="text-muted uppercase tracking-wider text-[10px]">Berlaku s/d</span>
+                    <span class="font-mono font-semibold text-secondarytext" id="valid-until">{{ $sale->showtime->ends_at->format('d M Y H:i') }} WIB</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[10px] uppercase tracking-wider text-muted">Sisa waktu</span>
+                    <span class="font-mono font-bold text-gold text-sm" id="valid-countdown">--:--:--</span>
+                </div>
+            </div>
+            @endif
 
             {{-- Ringkasan Kapasitas Kursi --}}
             @if($seatGroups->count())
@@ -475,6 +492,13 @@
         </div>
     </section>
 
+    @elseif($sale && $expired)
+    {{-- ============ TIKET EXPIRED ============ --}}
+    <section class="mt-10 max-w-2xl mx-auto text-center">
+        <p class="text-sm sm:text-base font-medium text-white" style="color: #FFFFFF;">
+            Transaksi yang dicari tidak ada / sudah kadaluarsa.
+        </p>
+    </section>
     @elseif(!$notFound && !$code)
     {{-- ============ KEADAAN AWAL ============ --}}
     <section class="mt-10 grid md:grid-cols-3 gap-5 max-w-5xl">
@@ -514,6 +538,50 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const clockEl = document.getElementById('live-clock');
+        const dateEl = document.getElementById('live-clock-date');
+        @if($sale && !$expired && $sale->showtime)
+        const endsAtMs = {{ $sale->showtime->ends_at->getTimestamp() * 1000 }};
+        const validUntilEl = document.getElementById('valid-until');
+        const countdownEl = document.getElementById('valid-countdown');
+        @endif
+
+        function pad(n) { return String(n).padStart(2, '0'); }
+
+        function tick() {
+            const nowMs = Date.now();
+            // Jam realtime mengikuti zona waktu browser, diselaraskan ke WIB (UTC+7)
+            const wib = new Date(nowMs + (7 * 60 + new Date(nowMs).getTimezoneOffset()) * 60000);
+            if (clockEl) clockEl.textContent = pad(wib.getHours()) + ':' + pad(wib.getMinutes()) + ':' + pad(wib.getSeconds());
+            if (dateEl) dateEl.textContent = '• ' + days[wib.getDay()] + ', ' + wib.getDate() + ' ' + months[wib.getMonth()] + ' ' + wib.getFullYear();
+
+            @if($sale && !$expired && $sale->showtime)
+            const diff = endsAtMs - nowMs;
+            if (diff <= 0) {
+                // Lewat end_time secara realtime → muat ulang agar server menampilkan status kedaluwarsa
+                window.location.reload();
+                return;
+            }
+            if (countdownEl) {
+                const h = Math.floor(diff / 3600000);
+                const m = Math.floor((diff % 3600000) / 60000);
+                const s = Math.floor((diff % 60000) / 1000);
+                countdownEl.textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+            }
+            @endif
+        }
+
+        tick();
+        setInterval(tick, 1000);
+    })();
+</script>
+@endpush
 
 @if($sale && $seatGroups->count())
 @php

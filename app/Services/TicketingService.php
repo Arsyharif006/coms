@@ -9,6 +9,7 @@ class TicketingService {
   return DB::transaction(function() use($showtimeId,$seatIds,$payment,$user,$customer){
    $show = Showtime::where('id',$showtimeId)->lockForUpdate()->firstOrFail();
    if($show->status!=='scheduled') throw new Exception('Jadwal tidak tersedia ('.$show->status.')');
+   if($show->isExpired()) throw new Exception('Jadwal tayang sudah lewat ('.$show->ends_at->format('d M Y H:i').') — tiket tidak dapat dijual lagi.');
    // 1. Kursi harus milik studio ini & aktif
    $validCount = Seat::whereIn('id',$seatIds)->where('studio_id',$show->studio_id)->where('is_active',true)->count();
    if($validCount!==count($seatIds)) throw new Exception('Ada kursi tidak valid / nonaktif.');

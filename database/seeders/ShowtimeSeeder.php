@@ -12,94 +12,127 @@ class ShowtimeSeeder extends Seeder
 {
     public function run(): void
     {
-        $movies = Movie::where('status', 'now_showing')->orderBy('id')->get();
+        $movies = Movie::where('status', 'now_showing')->orderBy('id')->get()->values();
         if ($movies->isEmpty()) {
             return;
         }
 
-        $studios = Studio::where('status', 'active')->orderBy('id')->get();
+        $studios = Studio::where('status', 'active')->orderBy('id')->get()->values();
         if ($studios->isEmpty()) {
             return;
         }
 
-        $regularStudios = $studios->where('studio_type', 'Regular')->values();
-        $premiumStudios = $studios->where('studio_type', '!=', 'Regular')->values();
+        $startDate = now()->startOfDay();
+        $endDate = Carbon::parse('2027-01-31')->startOfDay();
+        if ($endDate->lt($startDate)) {
+            $endDate = $startDate->copy()->addDays(50);
+        }
 
-        // Pilih sebagian film secara acak untuk berkesempatan tayang di VIP / IMAX
-        $vipMovieIds = $movies->random(max(1, (int) ceil($movies->count() * 0.55)))->pluck('id')->all();
-        $imaxMovieIds = $movies->random(max(1, (int) ceil($movies->count() * 0.5)))->pluck('id')->all();
+        // Ambil jadwal eksisting untuk mencegah bentrok tanpa query berulang per slot
+        $existingByStudioDate = [];
+        Showtime::whereDate('showtime_date', '>=', $startDate->toDateString())
+            ->whereDate('showtime_date', '<=', $endDate->toDateString())
+            ->get(['studio_id', 'showtime_date', 'start_time', 'end_time'])
+            ->each(function ($s) use (&$existingByStudioDate) {
+                $d = Carbon::parse($s->showtime_date)->toDateString();
+                $existingByStudioDate[$s->studio_id][$d][] = [
+                    substr($s->start_time, 0, 8),
+                    substr($s->end_time, 0, 8),
+                ];
+            });
 
-        foreach (range(0, 7) as $day) {
-            $date = now()->addDays($day)->toDateString();
+        $totalMovies = $movies->count();
+        $totalDays = (int) $startDate->diffInDays($endDate);
+        $nowTs = now();
+        $rowsToInsert = [];
 
-            // 1. Studio Regular: SELALU ada jadwal setiap hari
-            foreach ($regularStudios as $studioIdx => $st) {
-                $cursor = Carbon::parse($date . ' 10:15')->addMinutes($studioIdx * 20);
+        // Giliran jam tayang per hari (pagi/siang, sore, malam)
+        $turnWindows = [
+            ['10:15', '10:45', '11:15', '11:45'],
+            ['14:00', '14:30', '15:15', '15:45'],
+            ['18:30', '19:00', '19:45', '20:15'],
+        ];
 
-                for ($slot = 0; $slot < 4; $slot++) {
-                    if ($cursor->format('H:i') > '21:30') {
-                        break;
-                    }
+        for ($day = 0; $day <= $totalDays; $day++) {
+            $date = $startDate->copy()->addDays($day)->toDateString();
+            $blockIdx = intdiv($day, 5); // Ganti lineup film setiap 5 hari!
 
-                    $movieIndex = ($day * 2 + $studioIdx * 4 + $slot) % $movies->count();
-                    $m = $movies[$movieIndex];
-                    $cursor = $this->createSlotIfFree($m, $st, $date, $cursor, 40000);
-                }
+            // Pilih 3-4 film per blok 5 hari
+            $dailyCount = ($blockIdx % 2 === 0) ? 4 : 3;
+            $dailyMovies = [];
+            for ($i = 0; $i < min($dailyCount, $totalMovies); $i++) {
+                $idx = ($blockIdx * 4 + $i) % $totalMovies;
+                $dailyMovies[] = $movies[$idx];
             }
 
-            // 2. Studio VIP & IMAX: Random (sebagian hari/slot ada jadwal, sebagian kosong)
-            foreach ($premiumStudios as $st) {
-                // ~70% hari punya jadwal di studio VIP/IMAX ini, sisanya libur/kosong
-                if (random_int(1, 100) > 70) {
-                    continue;
+            foreach ($dailyMovies as $mIdx => $movie) {
+                // 1 film bisa tayang di 1 atau 2 studio (campuran Regular / VIP / IMAX)
+                $studioCountForMovie = ($studios->count() >= 2 && (($mIdx + $day) % 2 === 0)) ? 2 : 1;
+                $assignedStudios = [];
+                for ($s = 0; $s < $studioCountForMovie; $s++) {
+                    $st = $studios[($mIdx + $blockIdx + $s * 2) % $studios->count()];
+                    $assignedStudios[$st->id] = $st;
                 }
 
-                $eligibleIds = $st->studio_type === 'VIP' ? $vipMovieIds : $imaxMovieIds;
-                $pool = $movies->whereIn('id', $eligibleIds)->values();
-                if ($pool->isEmpty()) {
-                    $pool = $movies;
-                }
+                // 1 film tayang 1-3x sehari pada giliran jam yang tidak bentrok
+                $showsPerDay = (($mIdx + $day) % 3) + 1; // 1, 2, atau 3x
 
-                $price = $st->studio_type === 'VIP' ? 75000 : ($st->studio_type === 'IMAX' ? 65000 : 50000);
-                $cursor = Carbon::parse($date . ' ' . collect(['11:00', '12:30', '13:30'])->random());
-                $maxSlots = random_int(1, 3);
+                foreach (array_values($assignedStudios) as $stOrder => $studio) {
+                    $price = match ($studio->studio_type) {
+                        'VIP' => 75000,
+                        'IMAX' => 65000,
+                        default => 40000,
+                    };
 
-                for ($slot = 0; $slot < $maxSlots; $slot++) {
-                    if ($cursor->format('H:i') > '21:30') {
-                        break;
+                    for ($turn = 0; $turn < $showsPerDay; $turn++) {
+                        $turnIdx = ($turn + $stOrder) % count($turnWindows);
+                        $candidates = $turnWindows[$turnIdx];
+                        $baseTime = $candidates[($mIdx + $day + $stOrder) % count($candidates)];
+
+                        $start = Carbon::parse("{$date} {$baseTime}");
+
+                        // Cari jam bebas di studio ini (geser +30 menit jika bentrok, maksimal jam 21:30)
+                        for ($attempt = 0; $attempt < 8; $attempt++) {
+                            if ($start->format('H:i') > '21:30') {
+                                break;
+                            }
+                            $end = $start->copy()->addMinutes((int) $movie->duration + 25);
+                            $startStr = $start->format('H:i:s');
+                            $endStr = $end->format('H:i:s');
+
+                            $conflict = false;
+                            foreach ($existingByStudioDate[$studio->id][$date] ?? [] as [$exStart, $exEnd]) {
+                                if ($startStr < $exEnd && $endStr > $exStart) {
+                                    $conflict = true;
+                                    break;
+                                }
+                            }
+
+                            if (!$conflict) {
+                                $existingByStudioDate[$studio->id][$date][] = [$startStr, $endStr];
+                                $rowsToInsert[] = [
+                                    'movie_id' => $movie->id,
+                                    'studio_id' => $studio->id,
+                                    'showtime_date' => $date,
+                                    'start_time' => $startStr,
+                                    'end_time' => $endStr,
+                                    'ticket_price' => $price,
+                                    'status' => 'scheduled',
+                                    'created_at' => $nowTs,
+                                    'updated_at' => $nowTs,
+                                ];
+                                break;
+                            }
+
+                            $start->addMinutes(30);
+                        }
                     }
-
-                    $m = $pool->random();
-                    $cursor = $this->createSlotIfFree($m, $st, $date, $cursor, $price);
                 }
             }
         }
-    }
 
-    private function createSlotIfFree(Movie $m, Studio $st, string $date, Carbon $cursor, int $price): Carbon
-    {
-        $start = $cursor->copy();
-        $end = $start->copy()->addMinutes((int) $m->duration + 25);
-
-        $exists = Showtime::where('studio_id', $st->id)
-            ->whereDate('showtime_date', $date)
-            ->where('start_time', '<', $end->format('H:i:s'))
-            ->where('end_time', '>', $start->format('H:i:s'))
-            ->exists();
-
-        if (!$exists) {
-            Showtime::create([
-                'movie_id' => $m->id,
-                'studio_id' => $st->id,
-                'showtime_date' => $date,
-                'start_time' => $start->format('H:i:s'),
-                'end_time' => $end->format('H:i:s'),
-                'ticket_price' => $price,
-                'status' => 'scheduled',
-            ]);
+        foreach (array_chunk($rowsToInsert, 100) as $chunk) {
+            Showtime::insert($chunk);
         }
-
-        $nextMinutes = (int) ceil(($end->hour * 60 + $end->minute) / 15) * 15;
-        return Carbon::parse($date)->startOfDay()->addMinutes($nextMinutes);
     }
 }

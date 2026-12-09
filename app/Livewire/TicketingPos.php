@@ -8,23 +8,25 @@ class TicketingPos extends Component {
 
  public function mount(){ $this->selectedDate=date('Y-m-d'); $this->loadMovies(); }
  public function loadMovies(){
-  $this->movies=Movie::whereHas('showtimes',function($q){ $q->whereDate('showtime_date',$this->selectedDate)->where('status','scheduled'); })->with(['showtimes'=>function($q){ $q->whereDate('showtime_date',$this->selectedDate)->where('status','scheduled'); }])->orderBy('title')->get();
+  $this->movies=Movie::whereHas('showtimes',function($q){ $q->notExpired()->whereDate('showtime_date',$this->selectedDate)->where('status','scheduled'); })->with(['showtimes'=>function($q){ $q->notExpired()->whereDate('showtime_date',$this->selectedDate)->where('status','scheduled'); }])->orderBy('title')->get();
  }
  public function updatedSelectedDate(){ $this->reset(['selectedMovieId','selectedShowtimeId','showtimes','seatGroups','soldSeatIds','selectedSeats','showtime']); $this->loadMovies(); }
  public function updatedSelectedMovieId(){
   $this->reset(['selectedShowtimeId','seatGroups','soldSeatIds','selectedSeats','showtime']);
-  $this->showtimes=Showtime::with('studio')->where('movie_id',$this->selectedMovieId)->whereDate('showtime_date',$this->selectedDate)->where('status','scheduled')->orderBy('start_time')->get();
+  $this->showtimes=Showtime::with('studio')->where('movie_id',$this->selectedMovieId)->whereDate('showtime_date',$this->selectedDate)->where('status','scheduled')->notExpired()->orderBy('start_time')->get();
  }
  public function updatedSelectedShowtimeId(){ $this->loadSeats(); }
  public function loadSeats(){
   $this->showtime=Showtime::with(['movie','studio'])->find($this->selectedShowtimeId);
   if(!$this->showtime) return;
+  if($this->showtime->isExpired()){ $this->reset(['selectedShowtimeId','seatGroups','soldSeatIds','selectedSeats','showtime']); $this->dispatch('toast-error',msg:'Jadwal tayang sudah lewat — tidak bisa memilih kursi.'); return; }
   $seats=Seat::where('studio_id',$this->showtime->studio_id)->orderBy('row')->orderBy('seat_number')->get();
   $this->seatGroups=$seats->groupBy('row')->toArray();
   $this->soldSeatIds=TicketDetail::where('showtime_id',$this->showtime->id)->pluck('seat_id')->toArray();
   $this->selectedSeats=[];
  }
  public function toggleSeat($id){
+  if($this->showtime && $this->showtime->isExpired()){ $this->dispatch('toast-error',msg:'Jadwal tayang sudah lewat.'); return; }
   if(in_array($id,$this->soldSeatIds)) return;
   $seat=Seat::find($id); if(!$seat||!$seat->is_active) return;
   if(in_array($id,$this->selectedSeats)) $this->selectedSeats=array_values(array_diff($this->selectedSeats,[$id]));

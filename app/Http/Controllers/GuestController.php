@@ -44,7 +44,7 @@ class GuestController extends Controller
         $showtimes = $movie->showtimes()
             ->with(['studio' => fn ($q) => $q->withCount('activeSeats')])
             ->withCount('details')
-            ->whereDate('showtime_date', '>=', today())
+            ->notExpired()
             ->where('status', 'scheduled')
             ->orderBy('showtime_date')
             ->orderBy('start_time')
@@ -65,6 +65,7 @@ class GuestController extends Controller
         $code = trim((string) $request->query('code', ''));
         $sale = null;
         $notFound = false;
+        $expired = false;
         $seatGroups = collect();
         $soldCodes = [];
         $myCodes = [];
@@ -76,6 +77,9 @@ class GuestController extends Controller
 
             if ($sale === null) {
                 $notFound = true;
+            } elseif ($sale->showtime && $sale->showtime->isExpired()) {
+                // Jadwal tayang sudah lewat: tiket kedaluwarsa, tidak bisa dicek lagi
+                $expired = true;
             } elseif ($sale->showtime) {
                 // Peta kursi studio pada jadwal transaksi ini
                 $seatGroups = Seat::where('studio_id', $sale->showtime->studio_id)
@@ -116,6 +120,8 @@ class GuestController extends Controller
             'code' => $code,
             'sale' => $sale,
             'notFound' => $notFound,
+            'expired' => $expired,
+            'now' => now(),
             'seatGroups' => $seatGroups,
             'soldCodes' => $soldCodes,
             'myCodes' => $myCodes,
@@ -129,7 +135,7 @@ class GuestController extends Controller
         return Movie::whereIn('status', ['now_showing', 'coming_soon'])
             ->with(['showtimes' => function ($q) {
                 $q->with('studio')
-                    ->whereDate('showtime_date', '>=', today())
+                    ->notExpired()
                     ->where('status', 'scheduled')
                     ->orderBy('showtime_date')
                     ->orderBy('start_time');

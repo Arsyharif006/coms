@@ -76,6 +76,9 @@
                         <span class="text-xs font-semibold px-2.5 py-1 rounded-md {{ $s->status == 'paid' ? 'bg-successx/15 text-successx' : 'bg-dangerx/15 text-dangerx' }}">
                             {{ ucfirst($s->status) }}
                         </span>
+                        @if($s->status == 'paid' && $s->showtime && $s->showtime->isExpired())
+                        <span class="block mt-1 text-[10px] font-bold px-2 py-0.5 rounded bg-dangerx/10 text-dangerx border border-dangerx/30 uppercase tracking-wider">Expired</span>
+                        @endif
                     </td>
                     <td class="text-right">
                         <a href="{{ route('transactions.show', $s) }}" class="btn-dark !px-3 !py-1.5 !text-xs">Detail</a>
