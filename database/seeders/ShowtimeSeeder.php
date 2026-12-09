@@ -23,10 +23,16 @@ class ShowtimeSeeder extends Seeder
         }
 
         $startDate = now()->startOfDay();
-        $endDate = Carbon::parse('2027-01-31')->startOfDay();
+        $endDate = Carbon::parse('2027-01-30')->startOfDay();
         if ($endDate->lt($startDate)) {
-            $endDate = $startDate->copy()->addDays(50);
+            $endDate = $startDate->copy()->addDays(52);
         }
+
+        // Bersihkan jadwal yang belum memiliki transaksi agar rotasi 3 hari tetap rapi
+        Showtime::whereDate('showtime_date', '>=', $startDate->toDateString())
+            ->whereDate('showtime_date', '<=', $endDate->toDateString())
+            ->whereDoesntHave('details')
+            ->delete();
 
         // Ambil jadwal eksisting untuk mencegah bentrok tanpa query berulang per slot
         $existingByStudioDate = [];
@@ -53,17 +59,26 @@ class ShowtimeSeeder extends Seeder
             ['18:30', '19:00', '19:45', '20:15'],
         ];
 
+        // Siapkan lineup unik per blok 3 hari (setiap film hanya tayang 1 blok = 3 hari, tidak diulang)
+        $totalBlocks = intdiv($totalDays, 3) + 1;
+        $blockLineups = [];
+        $cursorMovieIdx = 0;
+        for ($b = 0; $b < $totalBlocks; $b++) {
+            $count = ($b % 3 === 0) ? 4 : 3; // 3-4 film per hari dalam blok 3 hari
+            $lineup = [];
+            for ($i = 0; $i < $count; $i++) {
+                if ($cursorMovieIdx >= $totalMovies) {
+                    break;
+                }
+                $lineup[] = $movies[$cursorMovieIdx++];
+            }
+            $blockLineups[$b] = $lineup;
+        }
+
         for ($day = 0; $day <= $totalDays; $day++) {
             $date = $startDate->copy()->addDays($day)->toDateString();
-            $blockIdx = intdiv($day, 5); // Ganti lineup film setiap 5 hari!
-
-            // Pilih 3-4 film per blok 5 hari
-            $dailyCount = ($blockIdx % 2 === 0) ? 4 : 3;
-            $dailyMovies = [];
-            for ($i = 0; $i < min($dailyCount, $totalMovies); $i++) {
-                $idx = ($blockIdx * 4 + $i) % $totalMovies;
-                $dailyMovies[] = $movies[$idx];
-            }
+            $blockIdx = intdiv($day, 3); // Ganti lineup film setiap 3 hari!
+            $dailyMovies = $blockLineups[$blockIdx] ?? [];
 
             foreach ($dailyMovies as $mIdx => $movie) {
                 // 1 film bisa tayang di 1 atau 2 studio (campuran Regular / VIP / IMAX)

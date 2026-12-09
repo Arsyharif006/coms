@@ -104,17 +104,33 @@ class GuestController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'studio_type', 'capacity']);
 
-        $nowShowingMovies = Movie::where('status', 'now_showing')
-            ->orderBy('title')
+        $todayMovieIds = \App\Models\Showtime::whereDate('showtime_date', today())
+            ->where('status', 'scheduled')
+            ->distinct()
+            ->pluck('movie_id');
+
+        $todayMovies = $todayMovieIds->isNotEmpty()
+            ? Movie::whereIn('id', $todayMovieIds)->orderBy('title')->get(['id', 'title', 'genre', 'age_rating', 'poster'])
+            : collect();
+
+        $extraMovies = $todayMovies->count() < 6
+            ? Movie::where('status', 'now_showing')
+                ->whereNotIn('id', $todayMovies->pluck('id'))
+                ->orderBy('title')
+                ->take(6 - $todayMovies->count())
+                ->get(['id', 'title', 'genre', 'age_rating', 'poster'])
+            : collect();
+
+        $nowShowingMovies = $todayMovies->concat($extraMovies)
             ->take(6)
-            ->get(['id', 'title', 'genre', 'age_rating', 'poster'])
             ->map(fn ($m) => [
                 'id' => $m->id,
                 'title' => $m->title,
                 'genre' => $m->genre,
                 'age_rating' => $m->age_rating,
                 'poster_url' => $m->poster ? $m->poster_url : null,
-            ]);
+            ])
+            ->values();
 
         return view('guest.index', [
             'code' => $code,

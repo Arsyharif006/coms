@@ -275,10 +275,21 @@
                                      class="w-11 h-11 rounded-full bg-gold/90 border-2 border-white/70 shadow-lg pointer-events-none transition-transform duration-75 will-change-transform"></div>
                             </div>
 
+                            {{-- Button Makanan / Popcorn (Icon-only, muncul setelah beli di kasir F&B) --}}
+                            <button type="button" id="btn-3d-popcorn" aria-label="Pegang Popcorn" title="Pegang / Simpan Popcorn"
+                                    class="hidden pointer-events-auto absolute bottom-4 right-20 z-20 w-14 h-14 rounded-full bg-gold text-black border-2 border-white/80 shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
+                                    <path d="M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4"/>
+                                    <path d="M10 22 9 8"/>
+                                    <path d="m14 22 1-14"/>
+                                    <path d="M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z"/>
+                                </svg>
+                            </button>
+
                             {{-- Button Lihat Tiket (Icon-only, muncul setelah tanya tiket ke kasir) --}}
                             <button type="button" id="btn-3d-ticket" aria-label="Lihat Tiket" title="Lihat Tiket"
                                     class="hidden pointer-events-auto absolute bottom-20 right-4 z-20 w-14 h-14 rounded-full bg-gold text-black border-2 border-white/80 shadow-xl active:scale-95 transition select-none flex items-center justify-center">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-black pointer-events-none">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
                                     <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
                                     <path d="M13 5v2"/>
                                     <path d="M13 17v2"/>
@@ -874,6 +885,34 @@
             if (!e.target.closest('.coms-print-ticket')) {
                 closeTicketMapPopup();
             }
+        });
+
+        // Button Makanan / Popcorn (Pegang / Simpan Popcorn dengan Animasi)
+        const btnPopcorn3d = document.getElementById('btn-3d-popcorn');
+        const syncPopcornBtn = (holding) => {
+            if (!btnPopcorn3d) return;
+            if (holding) {
+                btnPopcorn3d.classList.add('bg-gold', 'text-black', 'border-white/80');
+                btnPopcorn3d.classList.remove('bg-black/75', 'text-gold', 'border-gold/60');
+            } else {
+                btnPopcorn3d.classList.remove('bg-gold', 'text-black', 'border-white/80');
+                btnPopcorn3d.classList.add('bg-black/75', 'text-gold', 'border-gold/60');
+            }
+        };
+
+        window.addEventListener('coms-3d-popcorn-received', (e) => {
+            btnPopcorn3d?.classList.remove('hidden');
+            syncPopcornBtn(Boolean(e.detail?.holding ?? true));
+        });
+        window.addEventListener('coms-3d-popcorn-toggled', (e) => {
+            syncPopcornBtn(Boolean(e.detail?.holding));
+        });
+
+        btnPopcorn3d?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const holding = window.comsCinema3D?.togglePopcorn();
+            syncPopcornBtn(Boolean(holding));
         });
 
         btn2d?.addEventListener('click', () => setMode('2d'));

@@ -133,6 +133,46 @@ export function initCinema3D(container, config) {
     const height = container.clientHeight || 520;
 
     const camera = new THREE.PerspectiveCamera(68, width / height, 0.1, 160);
+    scene.add(camera);
+
+    // First-person Popcorn Bucket di tangan pemain (muncul & animasi angkat saat diaktifkan)
+    const handPopcornGroup = new THREE.Group();
+    const bucketBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.115, 0.085, 0.24, 16),
+        new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.45 })
+    );
+    handPopcornGroup.add(bucketBody);
+    const bucketRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.115, 0.012, 8, 20),
+        new THREE.MeshStandardMaterial({ color: 0xd4af65, metalness: 0.6, roughness: 0.3 })
+    );
+    bucketRim.rotation.x = Math.PI / 2;
+    bucketRim.position.y = 0.12;
+    handPopcornGroup.add(bucketRim);
+    const bucketBand = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.104, 0.096, 0.06, 16),
+        new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5 })
+    );
+    bucketBand.position.y = 0.01;
+    handPopcornGroup.add(bucketBand);
+    const popKernelMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0x5c430d, roughness: 0.85 });
+    [
+        [0, 0.14, 0, 0.042],
+        [-0.045, 0.135, 0.03, 0.036],
+        [0.045, 0.135, 0.025, 0.038],
+        [0.02, 0.145, -0.04, 0.035],
+        [-0.035, 0.13, -0.035, 0.034],
+        [0.055, 0.125, -0.02, 0.032],
+    ].forEach(([px, py, pz, pr]) => {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(pr, 8, 8), popKernelMat);
+        puff.position.set(px, py, pz);
+        handPopcornGroup.add(puff);
+    });
+    handPopcornGroup.position.set(-0.31, -0.78, -0.52);
+    handPopcornGroup.rotation.set(0.14, 0.25, -0.12);
+    handPopcornGroup.visible = false;
+    camera.add(handPopcornGroup);
+
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -748,13 +788,14 @@ export function initCinema3D(container, config) {
         const pBoard = new THREE.Mesh(new THREE.BoxGeometry(1.32, 2.05, 0.18), new THREE.MeshBasicMaterial({ map: pTex }));
         pBoard.position.set(px, 2.75, 8.35);
         scene.add(pBoard);
-        lobbyPosterBoards.push({ board: pBoard, movie: mv, hasPoster: false });
+        const lobbyEntry = { board: pBoard, movie: mv, hasPoster: false };
+        lobbyPosterBoards.push(lobbyEntry);
 
         if (mv.poster_url) {
             loadCorsImage(mv.poster_url).then((img) => {
                 if (img) {
                     applyPosterToBoard(pBoard, img);
-                    lobbyPosterBoards[lobbyPosterBoards.length - 1].hasPoster = true;
+                    lobbyEntry.hasPoster = true;
                 }
             });
         }
@@ -2040,6 +2081,7 @@ export function initCinema3D(container, config) {
     const matOff = new THREE.MeshStandardMaterial({ color: 0x2c2c34, roughness: 0.85 });
 
     const beacons = [];
+    const mySeatMeshes = [];
     let mySeatFocus = null;
 
     const firstRowZ = audFrontZ - 8.0;
@@ -2167,6 +2209,11 @@ export function initCinema3D(container, config) {
                     // POV duduk tepat di atas bantalan kursi menghadap layar
                     mySeatFocus = { x: seatX, y: rowY + 1.15, z: rowZ + 0.05 };
                 }
+
+                seatGroup.traverse((ch) => {
+                    ch.userData.mySeatPos = { x: seatX, y: rowY + 1.15, z: rowZ + 0.05, seatCode };
+                });
+                mySeatMeshes.push(seatGroup);
             }
 
             scene.add(seatGroup);
@@ -2375,6 +2422,30 @@ export function initCinema3D(container, config) {
         return true;
     }
 
+    let hasPopcorn = false;
+    let holdingPopcorn = false;
+    let popcornLiftProgress = 0;
+
+    function buyPopcornFromCafe() {
+        if (!hasPopcorn) {
+            hasPopcorn = true;
+            holdingPopcorn = true;
+            onZoneChange('Kasir F&B: "Ini popcorn hangat Anda, selamat menonton!"');
+            window.dispatchEvent(new CustomEvent('coms-3d-popcorn-received', { detail: { holding: holdingPopcorn } }));
+        } else {
+            togglePopcornHand();
+        }
+        return true;
+    }
+
+    function togglePopcornHand() {
+        if (!hasPopcorn) return false;
+        holdingPopcorn = !holdingPopcorn;
+        onZoneChange(holdingPopcorn ? 'Memegang Popcorn' : 'Menyimpan Popcorn');
+        window.dispatchEvent(new CustomEvent('coms-3d-popcorn-toggled', { detail: { holding: holdingPopcorn } }));
+        return holdingPopcorn;
+    }
+
     function interactNearest() {
         if (toggleNearestOrClickedToiletDoor(null, false)) {
             return true;
@@ -2382,6 +2453,10 @@ export function initCinema3D(container, config) {
         const nearLoket = Math.hypot(camera.position.x - (-10.6), camera.position.z - 11.4) < 3.6;
         if (nearLoket) {
             return talkToCashier();
+        }
+        const nearCafe = Math.hypot(camera.position.x - (-10.6), camera.position.z - 16.9) < 3.6;
+        if (nearCafe) {
+            return buyPopcornFromCafe();
         }
         const inAud =
             camera.position.x >= audStartX - 0.8 &&
@@ -2391,7 +2466,7 @@ export function initCinema3D(container, config) {
             toggleScreenTrailer(false);
             return true;
         }
-        onZoneChange('Dekati kasir, pintu, atau masuk ke studio untuk berinteraksi');
+        onZoneChange('Dekati kasir, F&B, pintu, atau masuk ke studio untuk berinteraksi');
         return false;
     }
 
@@ -2422,6 +2497,32 @@ export function initCinema3D(container, config) {
         if (loketHits.length > 0 && loketHits[0].distance < 5.5) {
             talkToCashier();
             return;
+        }
+        const cafeHits = raycaster.intersectObject(cafeGroup, true);
+        if (cafeHits.length > 0 && cafeHits[0].distance < 5.5) {
+            buyPopcornFromCafe();
+            return;
+        }
+        const seatHits = raycaster.intersectObjects(mySeatMeshes, true);
+        if (seatHits.length > 0 && seatHits[0].distance < 10) {
+            const seatPos = seatHits[0].object.userData.mySeatPos;
+            if (seatPos) {
+                tourActive = false;
+                tourWaypoints = [];
+                isSeated = true;
+                tweenTarget = {
+                    x: seatPos.x,
+                    y: seatPos.y,
+                    z: seatPos.z,
+                    yaw: Math.PI,
+                    pitch: 0.04,
+                    isSeated: true,
+                    speed: 0.08,
+                    label: `POV Duduk — Kursi ${seatPos.seatCode}`,
+                };
+                onZoneChange(tweenTarget.label);
+                return;
+            }
         }
         const screenHits = raycaster.intersectObject(cinemaScreen, false);
         if (screenHits.length > 0 && tmdbScreenState.primaryTrailerKey) {
@@ -2564,6 +2665,7 @@ export function initCinema3D(container, config) {
             }
         });
         const nearLoketForProx = Math.hypot(camera.position.x - (-10.6), camera.position.z - 11.4) < 3.6;
+        const nearCafeForProx = Math.hypot(camera.position.x - (-10.6), camera.position.z - 16.9) < 3.6;
         const inAudForProx =
             camera.position.x >= audStartX - 0.8 &&
             camera.position.x <= audStartX + audWidth + 0.8 &&
@@ -2586,6 +2688,14 @@ export function initCinema3D(container, config) {
                 isOpen: hasTicketFromCashier,
                 label: hasTicketFromCashier ? 'Lihat Tiket Saya' : 'Tanya Tiket ke Kasir',
                 type: 'cashier',
+            };
+        } else if (nearCafeForProx) {
+            proxKey = `cafe:${hasPopcorn}:${holdingPopcorn}`;
+            proxPayload = {
+                near: true,
+                isOpen: holdingPopcorn,
+                label: hasPopcorn ? (holdingPopcorn ? 'Simpan Popcorn' : 'Pegang Popcorn') : 'Beli Popcorn di Kasir F&B',
+                type: 'cafe',
             };
         } else if (inAudForProx && tmdbScreenState.primaryTrailerKey) {
             proxKey = `screen:${tmdbScreenState.isTrailerPlaying}`;
@@ -2697,6 +2807,17 @@ export function initCinema3D(container, config) {
         camera.rotation.y = yaw;
         camera.rotation.x = pitch;
 
+        // Animasi memegang popcorn di tangan pemain
+        const targetPopLift = holdingPopcorn ? 1 : 0;
+        popcornLiftProgress += (targetPopLift - popcornLiftProgress) * 0.14;
+        if (popcornLiftProgress > 0.01) {
+            handPopcornGroup.visible = true;
+            handPopcornGroup.position.y = -0.78 + popcornLiftProgress * 0.46 + Math.sin(t * 2.8) * 0.008 * popcornLiftProgress;
+            handPopcornGroup.rotation.z = -0.12 + Math.sin(t * 2.2) * 0.025 * popcornLiftProgress;
+        } else {
+            handPopcornGroup.visible = false;
+        }
+
         renderer.render(scene, camera);
 
         const inAudForScreen =
@@ -2743,6 +2864,7 @@ export function initCinema3D(container, config) {
         },
         toggleDoor: () => toggleNearestOrClickedToiletDoor(null, true),
         interact: () => interactNearest(),
+        togglePopcorn: () => togglePopcornHand(),
         playTrailer: () => toggleScreenTrailer(true),
         stopTrailer: () => stopScreenTrailer(),
         resize: onResize,
