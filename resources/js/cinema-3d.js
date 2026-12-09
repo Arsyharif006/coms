@@ -218,7 +218,7 @@ export function initCinema3D(container, config) {
     );
     phoneScreen.position.z = 0.014;
     handPhoneChargeGroup.add(phoneScreen);
-    handPhoneChargeGroup.position.set(0, -0.28, -0.42);
+    handPhoneChargeGroup.position.set(0.31, -0.28, -0.42);
     handPhoneChargeGroup.rotation.set(-0.42, 0.08, 0);
     handPhoneChargeGroup.visible = false;
     camera.add(handPhoneChargeGroup);
@@ -329,16 +329,24 @@ export function initCinema3D(container, config) {
         return box;
     }
 
+    let pendingSeatCollider = null;
+
+    function overlapsCollider(px, pz, collider, radius = 0.45) {
+        return (
+            px + radius > collider.minX &&
+            px - radius < collider.maxX &&
+            pz + radius > collider.minZ &&
+            pz - radius < collider.maxZ
+        );
+    }
+
     function collidesAt(px, pz, radius = 0.45) {
         for (let i = 0; i < colliders.length; i++) {
             const c = colliders[i];
-            if (!c.active) continue;
-            if (
-                px + radius > c.minX &&
-                px - radius < c.maxX &&
-                pz + radius > c.minZ &&
-                pz - radius < c.maxZ
-            ) {
+            if (!c.active || c === pendingSeatCollider) {
+                continue;
+            }
+            if (overlapsCollider(px, pz, c, radius)) {
                 return true;
             }
         }
@@ -464,6 +472,15 @@ export function initCinema3D(container, config) {
         outlet.position.set(1.56, 0.55, -0.15);
         const outletPlate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.04), new THREE.MeshStandardMaterial({ color: 0xe5e7eb }));
         outlet.add(outletPlate);
+        [-0.025, 0.025].forEach((socketX) => {
+            const socketHole = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.012, 0.012, 0.035, 8),
+                new THREE.MeshBasicMaterial({ color: 0x111111 })
+            );
+            socketHole.rotation.x = Math.PI / 2;
+            socketHole.position.set(socketX, 0, 0.025);
+            outlet.add(socketHole);
+        });
         const outletLed = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), new THREE.MeshBasicMaterial({ color: 0x3faf83 }));
         outletLed.position.set(0, 0.045, 0.03);
         outlet.add(outletLed);
@@ -482,12 +499,11 @@ export function initCinema3D(container, config) {
             };
         });
         const spot = { x: cx, z: cz, label: 'Sofa Lobby', slots };
+        spot.collider = addCollider(cx, cz, rotY === 0 || Math.abs(rotY) === Math.PI ? 2.9 : 2.1, rotY === 0 || Math.abs(rotY) === Math.PI ? 2.1 : 2.9);
         sittableSpots.push(spot);
         grp.traverse((child) => { child.userData.sittableSpot = spot; });
 
         scene.add(grp);
-        // Collider for sofa + table
-        addCollider(cx, cz, rotY === 0 || Math.abs(rotY) === Math.PI ? 2.9 : 2.1, rotY === 0 || Math.abs(rotY) === Math.PI ? 2.1 : 2.9);
     }
 
     // Helper: Build Corridor Waiting Bench (Kursi tunggu koridor TANPA meja)
@@ -552,11 +568,11 @@ export function initCinema3D(container, config) {
             };
         });
         const spot = { x: cx, z: cz, label: 'Bangku Koridor', slots };
+        spot.collider = addCollider(cx, cz, rotY === 0 || Math.abs(rotY) === Math.PI ? 2.3 : 0.85, rotY === 0 || Math.abs(rotY) === Math.PI ? 0.85 : 2.3);
         sittableSpots.push(spot);
         grp.traverse((child) => { child.userData.sittableSpot = spot; });
 
         scene.add(grp);
-        addCollider(cx, cz, rotY === 0 || Math.abs(rotY) === Math.PI ? 2.3 : 0.85, rotY === 0 || Math.abs(rotY) === Math.PI ? 0.85 : 2.3);
     }
 
     // Helper: Build 3D Cinema Speaker (Speaker Bioskop)
@@ -844,23 +860,23 @@ export function initCinema3D(container, config) {
     addCollider(-11.6, 16.9, 1.6, 4.8);
 
     const merchGroup = new THREE.Group();
-    merchGroup.position.set(-6.8, 0, 9.3);
-    const merchCounter = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.05, 1.05), darkWoodMat);
+    merchGroup.position.set(2.3, 0, 20.2);
+    const merchCounter = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.05, 1.05), darkWoodMat);
     merchCounter.position.y = 0.525;
     merchGroup.add(merchCounter);
-    const merchTop = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.08, 1.16), goldMat);
+    const merchTop = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.08, 1.16), goldMat);
     merchTop.position.y = 1.09;
     merchGroup.add(merchTop);
-    const merchGlass = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.62, 0.92), glassMat);
+    const merchGlass = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.62, 0.92), glassMat);
     merchGlass.position.y = 1.44;
     merchGroup.add(merchGlass);
     const merchSignTexture = createTextTexture(['MOVIE MERCH', 'BAJU • GELANG • TOPI • GANCI'], {
         width: 440, height: 150, bg: '#160d10', border: '#D4AF65', titleColor: '#FFD770', subColor: '#F5F3EF', fontSizeTitle: 30, fontSizeSub: 18,
     });
-    const merchSign = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.72, 0.14), new THREE.MeshBasicMaterial({ map: merchSignTexture }));
+    const merchSign = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.72, 0.14), new THREE.MeshBasicMaterial({ map: merchSignTexture }));
     merchSign.position.set(0, 2.55, 0);
     merchGroup.add(merchSign);
-    [[-0.95, 'shirt'], [-0.32, 'bracelet'], [0.32, 'cap'], [0.95, 'keychain']].forEach(([x, key]) => {
+    [[-0.75, 'shirt'], [-0.25, 'bracelet'], [0.25, 'cap'], [0.75, 'keychain']].forEach(([x, key]) => {
         const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.08, 12), goldMat);
         pedestal.position.set(x, 1.17, 0);
         merchGroup.add(pedestal);
@@ -870,7 +886,7 @@ export function initCinema3D(container, config) {
         merchGroup.add(item);
     });
     scene.add(merchGroup);
-    addCollider(-6.8, 9.3, 3.0, 1.3);
+    addCollider(2.3, 20.2, 2.4, 1.3);
 
     // =========================================================
     // KHUSUS AREA TEMPAT DUDUK (3 Set Sofa + Meja dekat Dinding Kaca)
@@ -1092,34 +1108,42 @@ export function initCinema3D(container, config) {
     const ottomanPad = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.16, 0.8), loungeVelvetMat);
     ottomanPad.position.set(5.6, 0.42, 19.4);
     scene.add(ottomanPad);
-    addCollider(5.6, 19.4, 2.7, 0.95);
 
-    // 3d. Etalase Merchandise Film (Tumbler & Popcorn Bucket) di sebelah galeri
-    const merchCab = new THREE.Group();
-    merchCab.position.set(2.3, 0, 20.2);
-    const mBase = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.75, 0.7), darkWoodMat);
-    mBase.position.set(0, 0.375, 0);
-    merchCab.add(mBase);
-    const mGlass = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.35, 0.62), glassMat);
-    mGlass.position.set(0, 1.42, 0);
-    merchCab.add(mGlass);
-    [-0.35, 0, 0.35].forEach((mx) => {
-        const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.28, 12), goldMat);
-        bucket.position.set(mx, 1.1, 0);
-        merchCab.add(bucket);
-        const tumbler = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.32, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.5 }));
-        tumbler.position.set(mx, 1.68, 0);
-        merchCab.add(tumbler);
+    const ottomanOutlet = new THREE.Group();
+    ottomanOutlet.position.set(6.9, 0.5, 19.4);
+    const ottomanOutletPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.16, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0xe5e7eb })
+    );
+    ottomanOutlet.add(ottomanOutletPlate);
+    [-0.025, 0.025].forEach((socketX) => {
+        const socketHole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.012, 0.012, 0.035, 8),
+            new THREE.MeshBasicMaterial({ color: 0x111111 })
+        );
+        socketHole.rotation.x = Math.PI / 2;
+        socketHole.position.set(socketX, 0, 0.025);
+        ottomanOutlet.add(socketHole);
     });
-    const merchTex = createTextTexture(['MOVIE MERCH', 'COLLECTIBLES'], {
-        width: 240, height: 80, bg: '#14110B', border: '#D4AF65', titleColor: '#FFD770', subColor: '#F5F3EF', fontSizeTitle: 24, fontSizeSub: 16,
-    });
-    const mSign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.32), new THREE.MeshBasicMaterial({ map: merchTex }));
-    mSign.rotation.y = Math.PI;
-    mSign.position.set(0, 2.25, -0.32);
-    merchCab.add(mSign);
-    scene.add(merchCab);
-    addCollider(2.3, 20.2, 1.5, 0.8);
+    ottomanOutlet.traverse((child) => { child.userData.chargeOutlet = true; });
+    scene.add(ottomanOutlet);
+
+    const ottomanSpot = {
+        x: 5.6,
+        z: 19.4,
+        label: 'Sofa dekat Movie Merch',
+        slots: [5.05, 6.15].map((x) => ({
+            x,
+            y: 1.12,
+            z: 19.4,
+            yaw: Math.PI,
+            outletPos: new THREE.Vector3(6.9, 0.55, 19.4),
+        })),
+    };
+    ottomanSpot.collider = addCollider(5.6, 19.4, 2.7, 0.95);
+    sittableSpots.push(ottomanSpot);
+    ottomanBase.userData.sittableSpot = ottomanSpot;
+    ottomanPad.userData.sittableSpot = ottomanSpot;
 
     // 3e. XXI Cafe / Coffee & Pastry Showcase di sebelah Konter F&B
     const pastryCase = new THREE.Group();
@@ -1605,6 +1629,9 @@ export function initCinema3D(container, config) {
         addWall(roomW, 3.6, 0.25, roomCenterX, 1.8, -16.25, tileWallMat, true); // Front wall
         addWall(roomW, 3.6, 0.25, roomCenterX, 1.8, -22.45, tileWallMat, true); // Back wall
         addWall(0.25, 3.6, roomD, roomFarX, 1.8, roomCenterZ, tileWallMat, true); // Outer wall
+        if (isMen) {
+            addWall(0.25, 3.6, roomD, 0, 1.8, roomCenterZ, tileWallMat, true);
+        }
 
         const rLight = new THREE.PointLight(0xe0f2fe, 3.2, 16, 1.15);
         rLight.position.set(roomCenterX, 3.2, roomCenterZ);
@@ -2771,6 +2798,7 @@ export function initCinema3D(container, config) {
     };
 
     let isSeated = false;
+    let seatedCollider = null;
     let seatedOutletPos = null;
     let isChargingPhone = false;
     let chargingCable = null;
@@ -2802,6 +2830,8 @@ export function initCinema3D(container, config) {
         if (isSeated || isChargingPhone) {
             stopChargingPhone(isChargingPhone);
             isSeated = false;
+            pendingSeatCollider = seatedCollider || pendingSeatCollider;
+            seatedCollider = null;
             seatedOutletPos = null;
             syncChargeStateUi();
         }
@@ -2848,7 +2878,11 @@ export function initCinema3D(container, config) {
         stopChargingPhone();
         tourActive = false;
         tourWaypoints = [];
+        if (pendingSeatCollider === spot.collider) {
+            pendingSeatCollider = null;
+        }
         isSeated = true;
+        seatedCollider = spot.collider || null;
         seatedOutletPos = chosen.outletPos || null;
         tweenTarget = {
             x: chosen.x,
@@ -2903,6 +2937,7 @@ export function initCinema3D(container, config) {
         tourWaypoints = [];
         const p = presets[presetKey];
         if (!p) return;
+        seatedCollider = null;
         isSeated = Boolean(p.isSeated);
         tweenTarget = { ...p, speed: 0.08 };
         onZoneChange(p.label);
@@ -2958,7 +2993,7 @@ export function initCinema3D(container, config) {
 
     let hasTicketFromCashier = false;
     function talkToCashier() {
-        const greeting = `Ini tiket ${movieTitle} (${targetStudioName}), selamat menonton!`;
+        const greeting = `Nih tiketnya buat ${movieTitle}, ya. Selamat nonton!`;
         showNpcBubble(cashierTicketNpc, greeting);
         if (!hasTicketFromCashier) {
             hasTicketFromCashier = true;
@@ -2982,7 +3017,7 @@ export function initCinema3D(container, config) {
     function buyPopcornFromCafe() {
         hasPopcorn = true;
         holdingPopcorn = true;
-        const greeting = 'Ini popcorn caramel hangatnya, selamat menonton!';
+        const greeting = 'Nih popcorn karamelnya, masih hangat. Selamat nonton!';
         showNpcBubble(cashierCafeNpc, greeting);
         onZoneChange(`Kasir F&B: "${greeting}"`);
         window.dispatchEvent(new CustomEvent('coms-3d-popcorn-received', { detail: { holding: holdingPopcorn } }));
@@ -2992,7 +3027,7 @@ export function initCinema3D(container, config) {
     function buyDrinkFromCafe() {
         hasDrink = true;
         holdingDrink = true;
-        const greeting = 'Ini minuman dinginnya, selamat menikmati!';
+        const greeting = 'Ini minumannya, dingin nih. Selamat nonton!';
         showNpcBubble(cashierCafeNpc, greeting);
         onZoneChange(`Kasir F&B: "${greeting}"`);
         window.dispatchEvent(new CustomEvent('coms-3d-drink-received', { detail: { holding: holdingDrink } }));
@@ -3137,25 +3172,25 @@ export function initCinema3D(container, config) {
         const movie = movieTitle || 'film favorit';
         const replies = npc.role === 'guard'
             ? [
-                `Selamat datang! Studio ${targetStudioName} ada di lorong koridor.`,
-                'Silakan, saya bantu jaga keamanan. Barang bawaan jangan tertinggal ya.',
-                'Toilet ada di ujung koridor. Selamat menonton!',
-                'Tiketnya sudah siap? Pintu studio ada di sepanjang lorong.',
+                `Hai! Studio ${targetStudioName} lewat lorong sana, ya.`,
+                'Santai, barangnya jangan sampai ketinggalan, ya.',
+                'Toiletnya di ujung koridor. Selamat nonton!',
+                'Tiketnya udah siap? Studio ada di sepanjang lorong.',
             ]
             : npc.role === 'couple_seat' || npc.role === 'couple_walk'
                 ? [
-                    `Kami nonton ${movie} berdua malam ini!`,
-                    `Aku diajak nonton ${movie}, katanya seru banget.`,
-                    'Nonton sama pasangan, habis ini mau beli popcorn.',
-                    'Kami sudah lama menunggu film ini tayang!',
+                    `Kami mau nonton ${movie} berdua nih!`,
+                    `Dia ngajak nonton ${movie}, katanya seru banget.`,
+                    'Habis ini mau beli popcorn dulu. Kamu juga?',
+                    'Akhirnya film ini tayang juga!',
                 ]
                 : [
-                    `Aku mau nonton ${movie}. Kamu nonton apa?`,
-                    `Datang sama teman, kami pilih ${movie}. Kamu sama siapa?`,
-                    'Lagi menunggu jam tayang. Sofanya nyaman untuk santai.',
-                    'Baru mampir ke Movie Merch, topinya lucu-lucu!',
-                    'Aku nonton sama keluarga. Kamu datang bareng siapa?',
-                    `Katanya ${movie} seru banget di studio ${targetStudioName}.`,
+                    `Aku mau nonton ${movie}. Kamu nonton apa nih?`,
+                    `Aku datang bareng teman, mau nonton ${movie}. Kamu sama siapa?`,
+                    'Lagi nunggu jam tayang. Sofanya enak buat santai.',
+                    'Tadi lihat Movie Merch, topinya lucu-lucu!',
+                    'Aku nonton bareng keluarga. Kamu datang sama siapa?',
+                    `Katanya ${movie} seru banget, nih.`,
                 ];
         return replies[Math.floor(Math.random() * replies.length)];
     }
@@ -3165,9 +3200,9 @@ export function initCinema3D(container, config) {
             return false;
         }
         const reply = npc.role === 'cashier_ticket'
-            ? `Tiket ${movieTitle} siap, silakan menuju ${targetStudioName}!`
+            ? `Tiket ${movieTitle}-nya siap. Langsung ke ${targetStudioName}, ya!`
             : npc.role === 'cashier_cafe'
-                ? 'Silakan pilih popcorn atau minuman dingin di konter F&B.'
+                ? 'Mau popcorn atau minuman? Pilih aja di konter sini.'
                 : getNpcReply(npc);
         showNpcBubble(npc, reply);
         onZoneChange(`${npc.label}: "${reply}"`);
@@ -3182,7 +3217,18 @@ export function initCinema3D(container, config) {
         if (nearLoket) {
             return talkToCashier();
         }
-        const nearMerch = Math.hypot(camera.position.x + 6.8, camera.position.z - 9.3) < 3.3;
+        if (isSeated) {
+            return toggleChargingPhone();
+        }
+        const nearbySpot = getNearestSittable(2.4);
+        const nearMerch = Math.hypot(camera.position.x - 2.3, camera.position.z - 20.2) < 3.3;
+        const merchDistance = Math.hypot(camera.position.x - 2.3, camera.position.z - 20.2);
+        const spotDistance = nearbySpot
+            ? Math.hypot(camera.position.x - nearbySpot.x, camera.position.z - nearbySpot.z)
+            : Infinity;
+        if (nearbySpot && (!nearMerch || spotDistance < merchDistance)) {
+            return sitOnSpot(nearbySpot);
+        }
         if (nearMerch) {
             window.dispatchEvent(new CustomEvent('coms-3d-open-merch'));
             onZoneChange('Movie Merch: pilih baju, gelang, topi, atau ganci.');
@@ -3194,14 +3240,10 @@ export function initCinema3D(container, config) {
             onZoneChange('Cafe & Concession: pilih popcorn atau minuman.');
             return true;
         }
-        if (isSeated) {
-            return toggleChargingPhone();
-        }
         if (getNearestHandDryer()) {
             onZoneChange('Mesin pengering tangan menyala. Tangan Anda sudah kering!');
             return true;
         }
-        const nearbySpot = getNearestSittable(2.4);
         if (nearbySpot) {
             return sitOnSpot(nearbySpot);
         }
@@ -3279,10 +3321,11 @@ export function initCinema3D(container, config) {
         if (seatHits.length > 0 && seatHits[0].distance < 10) {
             const seatPos = seatHits[0].object.userData.mySeatPos;
             if (seatPos) {
+                standUpFromSeat();
                 tourActive = false;
                 tourWaypoints = [];
-                stopChargingPhone();
                 isSeated = true;
+                seatedCollider = null;
                 seatedOutletPos = null;
                 tweenTarget = {
                     x: seatPos.x,
@@ -3468,10 +3511,15 @@ export function initCinema3D(container, config) {
             }
         });
         const nearLoketForProx = Math.hypot(camera.position.x - (-10.6), camera.position.z - 11.4) < 3.6;
-        const nearMerchForProx = Math.hypot(camera.position.x + 6.8, camera.position.z - 9.3) < 3.3;
+        const nearMerchForProx = Math.hypot(camera.position.x - 2.3, camera.position.z - 20.2) < 3.3;
+        const merchDistanceForProx = Math.hypot(camera.position.x - 2.3, camera.position.z - 20.2);
         const nearCafeForProx = Math.hypot(camera.position.x - (-10.6), camera.position.z - 16.9) < 3.6;
         const nearestNpcForProx = getNearestNpc();
         const nearestSpotForProx = getNearestSittable(2.4);
+        const spotDistanceForProx = nearestSpotForProx
+            ? Math.hypot(camera.position.x - nearestSpotForProx.x, camera.position.z - nearestSpotForProx.z)
+            : Infinity;
+        const preferSeatForProx = Boolean(nearestSpotForProx && spotDistanceForProx < merchDistanceForProx);
         const nearDryerForProx = getNearestHandDryer();
         const inAudForProx =
             camera.position.x >= audStartX - 0.8 &&
@@ -3496,6 +3544,17 @@ export function initCinema3D(container, config) {
                 label: hasTicketFromCashier ? 'Lihat Tiket Saya' : 'Tanya Tiket ke Kasir',
                 type: 'cashier',
             };
+        } else if (isSeated && seatedOutletPos) {
+            proxKey = `charger:${isChargingPhone}`;
+            proxPayload = {
+                near: true,
+                isOpen: isChargingPhone,
+                label: isChargingPhone ? 'Cabut Kabel Cas' : 'Colok Kabel Cas',
+                type: 'charger',
+            };
+        } else if (preferSeatForProx) {
+            proxKey = `seat:${nearestSpotForProx.label}:${nearestSpotForProx.x}:${nearestSpotForProx.z}`;
+            proxPayload = { near: true, isOpen: false, label: `Duduk di ${nearestSpotForProx.label}`, type: 'seat' };
         } else if (nearMerchForProx) {
             proxKey = 'merch';
             proxPayload = { near: true, isOpen: false, label: 'Pilih Movie Merch', type: 'merch' };
@@ -3506,14 +3565,6 @@ export function initCinema3D(container, config) {
                 isOpen: false,
                 label: 'Pilih Popcorn atau Minuman',
                 type: 'cafe',
-            };
-        } else if (isSeated && seatedOutletPos) {
-            proxKey = `charger:${isChargingPhone}`;
-            proxPayload = {
-                near: true,
-                isOpen: isChargingPhone,
-                label: isChargingPhone ? 'Cabut Kabel Cas' : 'Colok Kabel Cas',
-                type: 'charger',
             };
         } else if (nearestSpotForProx) {
             proxKey = `seat:${nearestSpotForProx.label}:${nearestSpotForProx.x}:${nearestSpotForProx.z}`;
@@ -3649,12 +3700,16 @@ export function initCinema3D(container, config) {
             }
         }
 
+        if (pendingSeatCollider && !overlapsCollider(camera.position.x, camera.position.z, pendingSeatCollider)) {
+            pendingSeatCollider = null;
+        }
+
         camera.rotation.order = 'YXZ';
         camera.rotation.y = yaw;
         camera.rotation.x = pitch;
 
         if (isChargingPhone && chargingCable) {
-            const endpoint = camera.localToWorld(new THREE.Vector3(0, -0.28, -0.42));
+            const endpoint = camera.localToWorld(new THREE.Vector3(0.31, -0.28, -0.42));
             const middle = seatedOutletPos.clone().lerp(endpoint, 0.5);
             middle.y += 0.22;
             const positions = chargingCable.geometry.attributes.position;
@@ -3679,7 +3734,7 @@ export function initCinema3D(container, config) {
         const targetDrinkLift = holdingDrink ? 1 : 0;
         drinkLiftProgress += (targetDrinkLift - drinkLiftProgress) * 0.14;
         if (drinkLiftProgress > 0.01) {
-            handDrinkGroup.visible = true;
+            handDrinkGroup.visible = !isChargingPhone;
             handDrinkGroup.position.y = -0.78 + drinkLiftProgress * 0.46 + Math.sin(t * 2.4) * 0.008 * drinkLiftProgress;
             handDrinkGroup.rotation.z = 0.12 + Math.sin(t * 2.1) * 0.02 * drinkLiftProgress;
         } else {

@@ -231,6 +231,54 @@
                     #cinema-3d-stage.watching #cafe-3d-modal,
                     #cinema-3d-stage.watching #backpack-3d-modal { display: none !important; }
                     #cinema-3d-stage.watching #btn-3d-stop-trailer { display: flex; }
+
+                    #merch-3d-modal > div,
+                    #cafe-3d-modal > div,
+                    #backpack-3d-modal > div {
+                        max-height: calc(100vh - 2rem);
+                        overflow-y: auto;
+                    }
+
+                    @supports (height: 100dvh) {
+                        #merch-3d-modal > div,
+                        #cafe-3d-modal > div,
+                        #backpack-3d-modal > div {
+                            max-height: calc(100dvh - 2rem);
+                        }
+                    }
+
+                    @media (orientation: landscape) and (max-height: 500px) {
+                        #cinema-3d-stage #btn-3d-exit-fs {
+                            top: calc(env(safe-area-inset-top, 0px) + 3.5rem);
+                            right: calc(env(safe-area-inset-right, 0px) + 0.75rem);
+                            z-index: 30;
+                        }
+
+                        #cinema-3d-stage #btn-3d-backpack {
+                            top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+                            right: calc(env(safe-area-inset-right, 0px) + 5rem);
+                            z-index: 30;
+                        }
+
+                        #merch-3d-modal,
+                        #cafe-3d-modal,
+                        #backpack-3d-modal {
+                            align-items: flex-start;
+                            overflow-y: auto;
+                            padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+                            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
+                        }
+
+                        #backpack-modal-header {
+                            position: sticky;
+                            top: 0;
+                            z-index: 1;
+                            padding-top: 0.25rem;
+                            background: #111114;
+                        }
+
+                        #merch-inspector-canvas { height: min(32vh, 150px); }
+                    }
                 </style>
                 <div id="cinema-3d-stage" class="flex flex-col gap-3 bg-card rounded-xl">
                     {{-- Kontrol Tur, Trailer, Mode FPS & Fullscreen --}}
@@ -275,7 +323,7 @@
 
                         {{-- Exit Fullscreen button (visible when fullscreen) --}}
                         <button type="button" id="btn-3d-exit-fs"
-                                class="hidden absolute top-3 right-3 px-3 py-1.5 rounded-lg text-xs font-bold bg-black/80 border border-gold/40 text-gold backdrop-blur-md">
+                                class="hidden absolute top-3 right-3 z-30 px-3 py-1.5 rounded-lg text-xs font-bold bg-black/80 border border-gold/40 text-gold backdrop-blur-md">
                             ✕ Keluar Fullscreen
                         </button>
 
@@ -483,7 +531,7 @@
                         </div>
                         <div id="backpack-3d-modal" class="hidden absolute inset-0 z-40 bg-black/85 backdrop-blur-sm p-4 sm:p-8 items-center justify-center">
                             <div class="w-full max-w-3xl rounded-2xl border border-gold/40 bg-[#111114] p-5 sm:p-7 shadow-2xl">
-                                <div class="flex items-start justify-between gap-4 mb-4">
+                                <div id="backpack-modal-header" class="flex items-start justify-between gap-4 mb-4">
                                     <div>
                                         <p class="text-[10px] uppercase tracking-[0.25em] text-gold">Backpack</p>
                                         <h3 class="text-xl font-bold mt-1">Koleksi merchandise</h3>
