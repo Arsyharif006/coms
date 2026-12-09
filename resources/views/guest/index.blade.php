@@ -915,6 +915,19 @@
             syncPopcornBtn(Boolean(holding));
         });
 
+        // Mode Fokus Layar 3D: sembunyikan semua tombol kontrol saat trailer diputar di layar 3D (hanya klik layar untuk berhenti)
+        const toolbar3d = stage3d?.firstElementChild;
+        window.addEventListener('coms-3d-trailer-focus', (e) => {
+            const playing = Boolean(e.detail?.playing);
+            mobileControls?.classList.toggle('hidden', playing);
+            toolbar3d?.classList.toggle('pointer-events-none', playing);
+            toolbar3d?.classList.toggle('opacity-30', playing);
+            if (btnExitFs) {
+                btnExitFs.classList.toggle('pointer-events-none', playing);
+                btnExitFs.classList.toggle('opacity-0', playing);
+            }
+        });
+
         btn2d?.addEventListener('click', () => setMode('2d'));
         btn3d?.addEventListener('click', () => setMode('3d'));
     });

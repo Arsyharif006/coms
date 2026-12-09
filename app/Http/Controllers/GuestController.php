@@ -110,13 +110,18 @@ class GuestController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'studio_type', 'capacity']);
 
+        Cache::remember('movies_status_synced_' . today()->toDateString(), 300, function () {
+            Movie::syncStatusesFromShowtimes();
+            return true;
+        });
+
         $todayMovieIds = \App\Models\Showtime::whereDate('showtime_date', today())
             ->where('status', 'scheduled')
             ->distinct()
             ->pluck('movie_id');
 
         $todayMovies = $todayMovieIds->isNotEmpty()
-            ? Movie::whereIn('id', $todayMovieIds)->orderBy('title')->get(['id', 'title', 'genre', 'age_rating', 'poster'])
+            ? Movie::whereIn('id', $todayMovieIds)->where('status', 'now_showing')->orderBy('title')->get(['id', 'title', 'genre', 'age_rating', 'poster'])
             : collect();
 
         $extraMovies = $todayMovies->count() < 6

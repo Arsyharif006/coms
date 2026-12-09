@@ -12,11 +12,14 @@ function loadCorsImage(url) {
             resolve(null);
             return;
         }
+        const corsUrl = url.includes('image.tmdb.org') && !url.includes('cors=')
+            ? `${url}${url.includes('?') ? '&' : '?'}cors=1`
+            : url;
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
         img.onerror = () => resolve(null);
-        img.src = url;
+        img.src = corsUrl;
     });
 }
 
@@ -185,7 +188,7 @@ export function initCinema3D(container, config) {
     }
     container.appendChild(renderer.domElement);
 
-    // CSS3D Overlay Renderer for playing live TMDB YouTube trailer directly on the 3D cinema screen
+    // CSS3D Overlay Renderer untuk memutar trailer langsung di bidang layar bioskop 3D
     const cssScene = new THREE.Scene();
     const cssRenderer = new CSS3DRenderer();
     cssRenderer.setSize(width, height);
@@ -1614,10 +1617,12 @@ export function initCinema3D(container, config) {
         isTrailerPlaying: false,
         cssObj: null,
         iframeEl: null,
+        lastCamKey: '',
     };
 
     function stopScreenTrailer() {
         tmdbScreenState.isTrailerPlaying = false;
+        tmdbScreenState.lastCamKey = '';
         if (tmdbScreenState.iframeEl) {
             tmdbScreenState.iframeEl.src = 'about:blank';
         }
@@ -1628,8 +1633,8 @@ export function initCinema3D(container, config) {
         }
         cssRenderer.domElement.style.visibility = 'hidden';
         cssRenderer.domElement.style.opacity = '0';
-        cssRenderer.domElement.style.pointerEvents = 'none';
         auditoriumLight.intensity = 2.6;
+        window.dispatchEvent(new CustomEvent('coms-3d-trailer-focus', { detail: { playing: false } }));
     }
 
     function startScreenTrailer(trailerKey) {
@@ -1637,18 +1642,51 @@ export function initCinema3D(container, config) {
         if (!key) return;
         stopScreenTrailer();
 
+        // Fokuskan kamera 3D ke layar bioskop & kunci kontrol gerak selama menonton
+        tourActive = false;
+        tourWaypoints = [];
+        Object.keys(keys).forEach((k) => { keys[k] = false; });
+        analogX = 0;
+        analogY = 0;
+
+        if (mySeatFocus) {
+            isSeated = true;
+            tweenTarget = {
+                x: mySeatFocus.x,
+                y: mySeatFocus.y,
+                z: mySeatFocus.z,
+                yaw: Math.PI,
+                pitch: 0.04,
+                isSeated: true,
+                speed: 0.14,
+                label: `Menonton di Layar — ${movieTitle}`,
+            };
+        } else {
+            isSeated = false;
+            tweenTarget = {
+                x: audCenterX,
+                y: 2.2,
+                z: audFrontZ - 11.5,
+                yaw: Math.PI,
+                pitch: 0.04,
+                speed: 0.14,
+                label: `Menonton di Layar — ${movieTitle}`,
+            };
+        }
+        onZoneChange(tweenTarget.label);
+
         const wrapper = document.createElement('div');
         wrapper.style.width = '640px';
         wrapper.style.height = '270px';
         wrapper.style.backgroundColor = '#000';
         wrapper.style.overflow = 'hidden';
-        wrapper.style.pointerEvents = 'auto';
+        wrapper.style.pointerEvents = 'none';
 
         const iframe = document.createElement('iframe');
         iframe.style.width = '100%';
         iframe.style.height = '100%';
         iframe.style.border = '0';
-        iframe.style.pointerEvents = 'auto';
+        iframe.style.pointerEvents = 'none';
         iframe.referrerPolicy = 'strict-origin-when-cross-origin';
         iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
         iframe.allowFullscreen = true;
@@ -1665,8 +1703,10 @@ export function initCinema3D(container, config) {
         tmdbScreenState.cssObj = cssObj;
         tmdbScreenState.iframeEl = iframe;
         tmdbScreenState.isTrailerPlaying = true;
+        tmdbScreenState.lastCamKey = '';
         auditoriumLight.intensity = 0.9;
         window.dispatchEvent(new CustomEvent('coms-3d-trailer-start'));
+        window.dispatchEvent(new CustomEvent('coms-3d-trailer-focus', { detail: { playing: true } }));
     }
 
     function toggleScreenTrailer(moveToStudio = false) {
@@ -1925,19 +1965,21 @@ export function initCinema3D(container, config) {
                     });
                 });
 
-            // Update lobby & corridor poster lightboxes with live TMDB posters if not already loaded from DB
-            const tmdbPosterMovies = nowPlaying.filter((m) => m.poster_path);
-            if (tmdbPosterMovies.length > 0) {
-                [...lobbyPosterBoards, ...corridorPosterBoards].forEach(async (entry, idx) => {
-                    if (entry.hasPoster) return;
-                    const m = tmdbPosterMovies[idx % tmdbPosterMovies.length];
-                    const posterImg = await loadCorsImage(`${TMDB_POSTER_URL}${m.poster_path}`);
+            // Pastikan seluruh poster di lobby & koridor menggunakan film now_showing dari DB (search TMDB per judul jika perlu)
+            [...lobbyPosterBoards, ...corridorPosterBoards].forEach(async (entry) => {
+                if (entry.hasPoster || !entry.movie?.title) return;
+                try {
+                    const q = encodeURIComponent(entry.movie.title);
+                    const sr = await fetch(`${TMDB_BASE_URL}/search/movie?api_key=${TMDB_API_KEY}&query=${q}`).then((r) => r.json()).catch(() => null);
+                    const match = (sr?.results || []).find((m) => m.poster_path);
+                    if (!match || entry.hasPoster) return;
+                    const posterImg = await loadCorsImage(`${TMDB_POSTER_URL}${match.poster_path}`);
                     if (posterImg && !entry.hasPoster) {
                         applyPosterToBoard(entry.board, posterImg);
                         entry.hasPoster = true;
                     }
-                });
-            }
+                } catch (_) {}
+            });
 
             // Load slide backdrop images progressively
             await Promise.all(slideSpecs.map(async (spec) => {
@@ -2471,6 +2513,7 @@ export function initCinema3D(container, config) {
     }
 
     canvasEl.addEventListener('mousedown', (e) => {
+        if (tmdbScreenState.isTrailerPlaying) return;
         downPos = { x: e.clientX, y: e.clientY };
         if (document.pointerLockElement === canvasEl) return;
         isDragging = true;
@@ -2479,6 +2522,17 @@ export function initCinema3D(container, config) {
     });
 
     canvasEl.addEventListener('click', (e) => {
+        if (tmdbScreenState.isTrailerPlaying) {
+            const rect = canvasEl.getBoundingClientRect();
+            pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointerNdc, camera);
+            const screenHits = raycaster.intersectObject(cinemaScreen, false);
+            if (screenHits.length > 0) {
+                stopScreenTrailer();
+            }
+            return;
+        }
         const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
         if (moved > 6) return;
         const rect = canvasEl.getBoundingClientRect();
@@ -2533,6 +2587,7 @@ export function initCinema3D(container, config) {
     window.addEventListener('mouseup', () => { isDragging = false; });
 
     window.addEventListener('mousemove', (e) => {
+        if (tmdbScreenState.isTrailerPlaying) return;
         if (document.pointerLockElement === canvasEl) {
             tourActive = false;
             tweenTarget = null;
@@ -2558,6 +2613,7 @@ export function initCinema3D(container, config) {
     let lastTouchY = 0;
 
     canvasEl.addEventListener('touchstart', (e) => {
+        if (tmdbScreenState.isTrailerPlaying) return;
         if (touchLookId === null && e.changedTouches.length > 0) {
             touchLookId = e.changedTouches[0].identifier;
             lastTouchX = e.changedTouches[0].clientX;
@@ -2595,6 +2651,7 @@ export function initCinema3D(container, config) {
     canvasEl.addEventListener('touchcancel', clearTouchLook, { passive: true });
 
     const onKeyDown = (e) => {
+        if (tmdbScreenState.isTrailerPlaying) return;
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
         const code = e.code;
         if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
@@ -2621,6 +2678,7 @@ export function initCinema3D(container, config) {
         camera.updateProjectionMatrix();
         renderer.setSize(container.clientWidth, container.clientHeight);
         cssRenderer.setSize(container.clientWidth, container.clientHeight);
+        tmdbScreenState.lastCamKey = '';
     };
     window.addEventListener('resize', onResize);
 
@@ -2829,13 +2887,15 @@ export function initCinema3D(container, config) {
             if (cssRenderer.domElement.style.visibility !== 'visible') {
                 cssRenderer.domElement.style.visibility = 'visible';
                 cssRenderer.domElement.style.opacity = '1';
-                cssRenderer.domElement.style.pointerEvents = 'auto';
             }
-            cssRenderer.render(cssScene, camera);
+            const camKey = `${camera.position.x.toFixed(3)},${camera.position.y.toFixed(3)},${camera.position.z.toFixed(3)},${yaw.toFixed(4)},${pitch.toFixed(4)},${container.clientWidth}x${container.clientHeight}`;
+            if (camKey !== tmdbScreenState.lastCamKey) {
+                tmdbScreenState.lastCamKey = camKey;
+                cssRenderer.render(cssScene, camera);
+            }
         } else if (cssRenderer.domElement.style.visibility !== 'hidden') {
             cssRenderer.domElement.style.visibility = 'hidden';
             cssRenderer.domElement.style.opacity = '0';
-            cssRenderer.domElement.style.pointerEvents = 'none';
         }
     }
 
