@@ -228,22 +228,19 @@
                     #cinema-3d-stage.watching #cinema-3d-crosshair,
                     #cinema-3d-stage.watching #ticket-3d-modal,
                     #cinema-3d-stage.watching #merch-3d-modal,
-                    #cinema-3d-stage.watching #cafe-3d-modal,
-                    #cinema-3d-stage.watching #backpack-3d-modal { display: none !important; }
+                    #cinema-3d-stage.watching #cafe-3d-modal { display: none !important; }
                     #cinema-3d-stage.watching #btn-3d-stop-trailer { display: flex; }
                     #cinema-3d-viewport button svg { color: #000; }
 
                     #merch-3d-modal > div,
-                    #cafe-3d-modal > div,
-                    #backpack-3d-modal > div {
+                    #cafe-3d-modal > div {
                         max-height: calc(100vh - 2rem);
                         overflow-y: auto;
                     }
 
                     @supports (height: 100dvh) {
                         #merch-3d-modal > div,
-                        #cafe-3d-modal > div,
-                        #backpack-3d-modal > div {
+                        #cafe-3d-modal > div {
                             max-height: calc(100dvh - 2rem);
                         }
                     }
@@ -259,22 +256,15 @@
                             z-index: 30;
                         }
 
-                        #cinema-3d-stage #btn-3d-backpack {
-                            top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
-                            right: auto;
-                            z-index: 30;
-                        }
-
                         #merch-3d-modal,
-                        #cafe-3d-modal,
-                        #backpack-3d-modal {
+                        #cafe-3d-modal {
                             align-items: flex-start;
                             overflow-y: auto;
                             padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
                             padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
                         }
 
-                        #backpack-modal-header {
+                        #merch-inspector-header {
                             position: sticky;
                             top: 0;
                             z-index: 1;
@@ -387,14 +377,6 @@
                                 </svg>
                             </button>
 
-                            <button type="button" id="btn-3d-backpack" aria-label="Buka Backpack" title="Buka Backpack"
-                                    class="hidden pointer-events-auto absolute top-3 left-1/2 translate-x-[2rem] z-20 w-11 h-11 rounded-full bg-white text-black border-2 border-black shadow-xl active:scale-95 transition select-none flex items-center justify-center">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
-                                    <path d="M5 8h14l1.5 13h-17L5 8Z"/>
-                                    <path d="M8 8V6a4 4 0 0 1 8 0v2M9 12h6"/>
-                                </svg>
-                            </button>
-
                             <button type="button" id="btn-3d-charge" aria-label="Colok Kabel Cas" title="Colok / Cabut Kabel Cas"
                                     class="hidden pointer-events-auto absolute bottom-36 right-4 z-20 w-14 h-14 rounded-full bg-white text-black border-2 border-black shadow-xl active:scale-95 transition select-none flex items-center justify-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
@@ -504,31 +486,49 @@
                                     <div>
                                         <p class="text-[10px] uppercase tracking-[0.25em] text-gold">Movie Merch</p>
                                         <h3 class="text-xl font-bold mt-1">Pilih merchandise</h3>
-                                        <p class="text-xs text-secondarytext mt-1">Barang yang dibeli otomatis masuk ke Backpack.</p>
+                                        <p class="text-xs text-secondarytext mt-1">Pilih item untuk lihat model 3D-nya dulu.</p>
                                     </div>
                                     <button type="button" data-close-modal="merch-3d-modal" class="rounded-lg border border-borderdark px-3 py-1.5 text-sm text-secondarytext hover:text-gold">Tutup</button>
                                 </div>
-                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                    <button type="button" data-buy-merch="shirt" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
+                                <div id="merch-selection-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                    <button type="button" data-inspect-merch="shirt" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-black">
                                             <path d="m8 4 4 2 4-2 5 3-2 5-3-1v9H8v-9l-3 1-2-5 5-3Z"/>
                                         </svg><span class="block font-semibold mt-2">Baju</span><span class="text-xs text-muted">Baju COMS XXI</span>
                                     </button>
-                                    <button type="button" data-buy-merch="bracelet" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
+                                    <button type="button" data-inspect-merch="bracelet" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-black">
                                             <circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5"/>
                                         </svg><span class="block font-semibold mt-2">Gelang</span><span class="text-xs text-muted">Gelang luxury</span>
                                     </button>
-                                    <button type="button" data-buy-merch="cap" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
+                                    <button type="button" data-inspect-merch="cap" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-black">
                                             <path d="M4 13a8 8 0 0 1 16 0v2H4v-2Z"/><path d="M4 15h15a2 2 0 0 1 2 2v1H8a4 4 0 0 1-4-3Z"/>
                                         </svg><span class="block font-semibold mt-2">Topi</span><span class="text-xs text-muted">Topi cinema</span>
                                     </button>
-                                    <button type="button" data-buy-merch="keychain" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
+                                    <button type="button" data-inspect-merch="keychain" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-black">
                                             <circle cx="8" cy="8" r="4"/><path d="m11 11 9 9m-4-4 2-2m-5-1 2-2"/>
                                         </svg><span class="block font-semibold mt-2">Ganci</span><span class="text-xs text-muted">Ganci klaper</span>
                                     </button>
+                                </div>
+                                <div id="merch-inspector-panel" class="hidden mt-5">
+                                    <div id="merch-inspector-header" class="flex items-center justify-between gap-3 mb-3">
+                                        <div>
+                                            <p class="text-[10px] uppercase tracking-[0.2em] text-gold">Inspect 3D</p>
+                                            <h4 id="merch-inspector-title" class="font-bold mt-1">Merchandise</h4>
+                                        </div>
+                                        <button type="button" id="btn-back-to-merch" class="rounded-lg border border-borderdark px-3 py-1.5 text-sm text-secondarytext hover:text-gold">
+                                            Pilih item lain
+                                        </button>
+                                    </div>
+                                    <div id="merch-inspector-canvas" class="w-full h-52 sm:h-64 rounded-xl overflow-hidden border border-borderdark touch-none cursor-grab"></div>
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-3">
+                                        <p id="merch-inspector-description" class="text-xs text-secondarytext">Geser model untuk memutar merchandise 3D.</p>
+                                        <button type="button" id="btn-buy-selected-merch" class="rounded-lg border border-black bg-white px-4 py-2 text-sm font-bold text-black hover:bg-neutral-200 disabled:opacity-50 disabled:cursor-not-allowed">
+                                            Beli merchandise
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -554,20 +554,6 @@
                                         </svg><span class="block font-semibold mt-2">Minuman</span><span class="text-xs text-muted">Minuman dingin</span>
                                     </button>
                                 </div>
-                            </div>
-                        </div>
-                        <div id="backpack-3d-modal" class="hidden absolute inset-0 z-40 bg-black/85 backdrop-blur-sm p-4 sm:p-8 items-center justify-center">
-                            <div class="w-full max-w-3xl rounded-2xl border border-gold/40 bg-[#111114] p-5 sm:p-7 shadow-2xl">
-                                <div id="backpack-modal-header" class="flex items-start justify-between gap-4 mb-4">
-                                    <div>
-                                        <p class="text-[10px] uppercase tracking-[0.25em] text-gold">Backpack</p>
-                                        <h3 class="text-xl font-bold mt-1">Koleksi merchandise</h3>
-                                    </div>
-                                    <button type="button" data-close-modal="backpack-3d-modal" class="rounded-lg border border-borderdark px-3 py-1.5 text-sm text-secondarytext hover:text-gold">Tutup</button>
-                                </div>
-                                <div id="backpack-items" class="flex flex-wrap gap-2 mb-4"></div>
-                                <div id="merch-inspector-canvas" class="w-full h-52 sm:h-64 rounded-xl overflow-hidden border border-borderdark touch-none cursor-grab"></div>
-                                <p class="text-[11px] text-muted mt-2 text-center">Geser model untuk memutar merchandise 3D.</p>
                             </div>
                         </div>
                     </div>
@@ -1129,19 +1115,29 @@
         });
 
         const btnDrink3d = document.getElementById('btn-3d-drink');
-        const btnBackpack3d = document.getElementById('btn-3d-backpack');
         const btnCharge3d = document.getElementById('btn-3d-charge');
         const merchModal = document.getElementById('merch-3d-modal');
         const cafeModal = document.getElementById('cafe-3d-modal');
-        const backpackModal = document.getElementById('backpack-3d-modal');
+        const merchSelectionGrid = document.getElementById('merch-selection-grid');
+        const merchInspectorPanel = document.getElementById('merch-inspector-panel');
         const inspectorHost = document.getElementById('merch-inspector-canvas');
-        const backpackItems = document.getElementById('backpack-items');
+        const merchInspectorTitle = document.getElementById('merch-inspector-title');
+        const merchInspectorDescription = document.getElementById('merch-inspector-description');
+        const buySelectedMerchButton = document.getElementById('btn-buy-selected-merch');
         const merchNames = {
             shirt: 'Baju COMS XXI',
             bracelet: 'Gelang Luxury',
             cap: 'Topi Cinema',
             keychain: 'Ganci Klaper',
         };
+        const merchDescriptions = {
+            shirt: 'Putar model bajunya untuk cek detail dari semua sisi.',
+            bracelet: 'Geser untuk lihat detail gelang 3D.',
+            cap: 'Putar topinya dan cek modelnya dari segala arah.',
+            keychain: 'Lihat detail ganci 3D sebelum dibeli.',
+        };
+        const purchasedMerch = new Set();
+        let selectedMerchKey = null;
 
         const showModal = (modal) => {
             modal?.classList.remove('hidden');
@@ -1159,7 +1155,33 @@
             button.classList.add('text-black', 'border-black');
         };
 
-        window.addEventListener('coms-3d-open-merch', () => showModal(merchModal));
+        const updateSelectedMerchPurchaseButton = () => {
+            if (!buySelectedMerchButton || !selectedMerchKey) return;
+            const isPurchased = purchasedMerch.has(selectedMerchKey);
+            buySelectedMerchButton.disabled = isPurchased;
+            buySelectedMerchButton.textContent = isPurchased ? 'Sudah dibeli' : 'Beli merchandise';
+        };
+        const resetMerchInspector = () => {
+            selectedMerchKey = null;
+            merchInspectorPanel?.classList.add('hidden');
+            merchSelectionGrid?.classList.remove('hidden');
+            window.comsCinema3D?.closeInspector();
+        };
+        const inspectSelectedMerch = (key) => {
+            if (!merchNames[key] || !inspectorHost) return;
+            selectedMerchKey = key;
+            merchSelectionGrid?.classList.add('hidden');
+            merchInspectorPanel?.classList.remove('hidden');
+            if (merchInspectorTitle) merchInspectorTitle.textContent = merchNames[key];
+            if (merchInspectorDescription) merchInspectorDescription.textContent = merchDescriptions[key];
+            updateSelectedMerchPurchaseButton();
+            window.comsCinema3D?.inspectMerch(key, inspectorHost);
+        };
+
+        window.addEventListener('coms-3d-open-merch', () => {
+            resetMerchInspector();
+            showModal(merchModal);
+        });
         window.addEventListener('coms-3d-open-cafe', () => showModal(cafeModal));
         window.addEventListener('coms-3d-drink-received', (e) => {
             btnDrink3d?.classList.remove('hidden');
@@ -1188,35 +1210,22 @@
             e.stopPropagation();
             window.comsCinema3D?.toggleChargingPhone();
         });
-        btnBackpack3d?.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            showModal(backpackModal);
-            const firstItem = backpackItems?.querySelector('[data-merch-inspect]');
-            if (firstItem) firstItem.click();
-        });
 
         window.addEventListener('coms-3d-merch-purchased', (e) => {
-            btnBackpack3d?.classList.remove('hidden');
-            if (!backpackItems) return;
-            backpackItems.replaceChildren();
-            (e.detail?.owned || []).forEach((key) => {
-                const itemButton = document.createElement('button');
-                itemButton.type = 'button';
-                itemButton.dataset.merchInspect = key;
-                itemButton.className = 'rounded-lg border border-gold/30 bg-gold/10 px-3 py-2 text-xs font-semibold text-gold hover:bg-gold hover:text-black';
-                itemButton.textContent = merchNames[key] || key;
-                itemButton.addEventListener('click', () => {
-                    if (inspectorHost) window.comsCinema3D?.inspectMerch(key, inspectorHost);
-                });
-                backpackItems.appendChild(itemButton);
-            });
+            if (e.detail?.key) {
+                purchasedMerch.add(e.detail.key);
+                updateSelectedMerchPurchaseButton();
+            }
         });
 
-        document.querySelectorAll('[data-buy-merch]').forEach((button) => {
+        document.querySelectorAll('[data-inspect-merch]').forEach((button) => {
             button.addEventListener('click', () => {
-                window.comsCinema3D?.buyMerch(button.dataset.buyMerch);
+                inspectSelectedMerch(button.dataset.inspectMerch);
             });
+        });
+        document.getElementById('btn-back-to-merch')?.addEventListener('click', resetMerchInspector);
+        buySelectedMerchButton?.addEventListener('click', () => {
+            if (selectedMerchKey) window.comsCinema3D?.buyMerch(selectedMerchKey);
         });
         document.getElementById('btn-buy-popcorn')?.addEventListener('click', () => {
             window.comsCinema3D?.buyPopcorn();
@@ -1230,7 +1239,7 @@
             button.addEventListener('click', () => {
                 const modal = document.getElementById(button.dataset.closeModal);
                 hideModal(modal);
-                if (modal === backpackModal) window.comsCinema3D?.closeInspector();
+                if (modal === merchModal) resetMerchInspector();
             });
         });
 

@@ -1088,25 +1088,6 @@ export function initCinema3D(container, config) {
     ottomanPad.position.set(5.6, 0.42, 19.4);
     scene.add(ottomanPad);
 
-    const ottomanOutlet = new THREE.Group();
-    ottomanOutlet.position.set(6.9, 0.5, 19.4);
-    const ottomanOutletPlate = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, 0.2, 0.05),
-        new THREE.MeshStandardMaterial({ color: 0xe5e7eb })
-    );
-    ottomanOutlet.add(ottomanOutletPlate);
-    [-0.04, 0.04].forEach((socketX) => {
-        const socketHole = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.018, 0.018, 0.045, 8),
-            new THREE.MeshBasicMaterial({ color: 0x111111 })
-        );
-        socketHole.rotation.x = Math.PI / 2;
-        socketHole.position.set(socketX, 0, 0.03);
-        ottomanOutlet.add(socketHole);
-    });
-    ottomanOutlet.traverse((child) => { child.userData.chargeOutlet = true; });
-    scene.add(ottomanOutlet);
-
     const ottomanSpot = {
         x: 5.6,
         z: 19.4,
@@ -1116,7 +1097,6 @@ export function initCinema3D(container, config) {
             y: 1.12,
             z: 19.4,
             yaw: Math.PI,
-            outletPos: new THREE.Vector3(6.9, 0.55, 19.4),
         })),
     };
     ottomanSpot.collider = addCollider(5.6, 19.4, 2.7, 0.95);
@@ -3034,9 +3014,13 @@ export function initCinema3D(container, config) {
         if (!validKeys.includes(key)) {
             return Array.from(ownedMerch);
         }
-        ownedMerch.add(key);
         const names = { shirt: 'Baju COMS XXI', bracelet: 'Gelang Luxury', cap: 'Topi Cinema', keychain: 'Ganci Klaper' };
-        onZoneChange(`${names[key]} masuk ke Backpack! Buka Backpack untuk inspeksi 3D.`);
+        if (ownedMerch.has(key)) {
+            onZoneChange(`${names[key]} sudah ada di koleksi kamu.`);
+            return Array.from(ownedMerch);
+        }
+        ownedMerch.add(key);
+        onZoneChange(`${names[key]} berhasil dibeli dan masuk koleksi!`);
         window.dispatchEvent(new CustomEvent('coms-3d-merch-purchased', {
             detail: { owned: Array.from(ownedMerch), key },
         }));
@@ -3143,71 +3127,119 @@ export function initCinema3D(container, config) {
         merchInspector.scene.add(item);
     }
 
-    function getNpcReply(npc) {
-        const movie = movieTitle || 'film favorit';
-        const nearbyWalkingPair = npc.role === 'visitor' && interactableNpcs.some((otherNpc) =>
-            otherNpc.role === 'couple_walk' &&
-            Math.hypot(npc.group.position.x - otherNpc.group.position.x, npc.group.position.z - otherNpc.group.position.z) < 4.5
-        );
-        if (nearbyWalkingPair && Math.random() < 0.75) {
-            const pairReplies = [
-                'Kapan ya bisa jalan berdua kayak gitu? Gemes banget.',
-                'Liat yang gandengan jadi pengen punya gandengan juga, wkwk.',
-                'Couple goals tipis-tipis. Kapan ya aku begitu?',
-            ];
-            return pairReplies[Math.floor(Math.random() * pairReplies.length)];
-        }
+  
+function getNpcReply(npc) {
+    const movie = movieTitle || 'film favorit';
 
-        const replies = npc.role === 'guard'
-            ? [
-                'Mau ke studio? Lurus lewat koridor sana, ya.',
-                'Barang bawaan aman? Jangan sampai ketinggalan, nih.',
-                'Toiletnya di ujung koridor, tuh.',
-                'Tiket udah siap? Nanti tinggal masuk aja.',
-                'Masih ada waktu kok, santai aja.',
-                'Rame juga malam ini. Hati-hati jangan kepisah.',
-                'Mau cari studio? Cek tiketnya dulu biar nggak salah masuk.',
-                'Popcorn udah dibeli? Biar nontonnya makin asik.',
-            ]
-            : npc.role === 'couple_seat' || npc.role === 'couple_walk'
-                ? [
-                    'Date night, nih. Akhirnya nonton bareng.',
-                    `Kita nonton ${movie}, katanya bagus banget.`,
-                    'Dia pilih film, aku bagian pilih snack. Fair, kan?',
-                    'Gandengan dulu, takut kepisah pas rame, wkwk.',
-                    'Couple goals tipis-tipis, hehe.',
-                    'Habis ini cari minum dulu.',
-                    'Nonton bareng tuh vibes-nya beda, ya.',
-                    'Filmnya mulai bentar lagi, gas masuk.',
-                    'Dia yang ngajak, aku yang semangat.',
-                    'Udah siapin snack, tinggal cari kursi aja.',
-                    'Akhirnya bisa quality time juga.',
-                    'Semoga filmnya sebagus trailernya, ya.',
-                ]
-                : [
-                    `Aku mau nonton ${movie}, nih. Kamu film apa?`,
-                    `Aku sama bestie mau nonton ${movie}. Kamu sama siapa?`,
-                    'Spill dong, kamu nonton apa?',
-                    'Lagi nunggu jam tayang. Vibes-nya adem juga di sini.',
-                    'POV: tiket udah dibeli, tapi lupa nomor studionya wkwk.',
-                    `Katanya ${movie} plot twist-nya gila. Jangan spoiler, ya!`,
-                    'Popcorn dulu tuh wajib sih. Setuju nggak?',
-                    'Nonton horor enaknya rame-rame, biar ada temen teriak.',
-                    'Lagi nunggu temen. Katanya bentar, tapi kok lama ya?',
-                    'Habis nonton biasanya cari makan. Kamu mau ke mana?',
-                    'Nonton sendiri juga oke, yang penting filmnya seru.',
-                    'Sofa ini nyaman, fix pengen rebahan bentar.',
-                    'Eh, topi Movie Merch lucu. Jadi pengen beli.',
-                    'Weekend gini rame banget, no debat.',
-                    'Udah siap nonton? Jangan sampai kelewatan opening-nya.',
-                    'Nunggu film mulai sambil scroll, seperti biasa.',
-                    'Aku baru lihat trailernya. Kayaknya bakal seru, deh.',
-                    'Kamu tim duduk depan atau agak belakang?',
-                    'Snack aman, tiket aman. Tinggal nunggu mulai!',
-                    'Datang sama keluarga kali ini. Biasanya sama temen.',
-                ];
-        return replies[Math.floor(Math.random() * replies.length)];
+    const nearbyWalkingPair =
+        npc.role === 'visitor' &&
+        interactableNpcs.some((otherNpc) =>
+            otherNpc.role === 'couple_walk' &&
+            Math.hypot(
+                npc.group.position.x - otherNpc.group.position.x,
+                npc.group.position.z - otherNpc.group.position.z
+            ) < 4.5
+        );
+
+    // Visitor yang melihat couple lewat
+    if (nearbyWalkingPair && Math.random() < 0.75) {
+        const pairReplies = [
+            'When yah gue punya gandengan kayak gitu...',
+            'Anjir, couple goals banget. Gue kapan?',
+            'Gue cuma lewat, tapi ikut iri WKWK.',
+            'Literally pengen punya date night juga.',
+            'Ya Allah, kapan gue bisa jalan berdua gitu?',
+            'Lucu banget, gue jadi third wheel secara visual.',
+            'Manifesting punya pasangan yang ngajak nonton.',
+            'Plot twist: gue yang iri, bukan mereka.',
+            'Gandengan mulu, gue gandengan sama nasib aja.',
+            'Bestie, kapan kita punya momen kayak gitu?',
+        ];
+
+        return pairReplies[
+            Math.floor(Math.random() * pairReplies.length)
+        ];
     }
+
+    const replies = npc.role === 'guard'
+        ? [
+            'Mau ke studio? Lurus aja, bro. Jangan nyasar.',
+            'Tiket aman? Jangan sampai udah jauh-jauh malah ketinggalan.',
+            'Toilet di ujung koridor, sebelah sana ya.',
+            'Santai, bro. Filmnya belum mulai kok.',
+            'Waduh, rame banget malam ini. Hati-hati kepisah sama bestie.',
+            'Cek nomor studio dulu, jangan asal masuk WKWK.',
+            'Popcorn udah di tangan? Nah, itu baru persiapan.',
+            'Gas masuk, jangan sampai opening-nya kelewat.',
+            'Kalau bingung arah, tanya gue aja. Gue standby.',
+            'Antre yang tertib ya, bestie. Jangan barbar.',
+            'Malam ini vibes-nya rame banget, ya.',
+            'Tiket udah discan? Kalau udah, silakan masuk.',
+            'Tenang, bro. Semua aman terkendali.',
+        ]
+
+        : npc.role === 'couple_seat' || npc.role === 'couple_walk'
+            ? [
+                'Date night kita akhirnya terealisasi juga.',
+                `Kita nonton ${movie}, katanya rating-nya bagus banget.`,
+                'Dia yang pilih film, gue yang bayarin popcorn. Deal terbaik.',
+                'Gandengan dulu, takut ilang di tengah keramaian WKWK.',
+                'Couple goals? Ya semoga aja, amin.',
+                'Habis ini cari makan nggak sih? Laper banget.',
+                'Nonton sama dia tuh vibes-nya beda, no debat.',
+                'Finally quality time setelah sekian lama sibuk.',
+                'Dia ngajak nonton, gue langsung auto gas.',
+                'Semoga filmnya bagus, jangan sampai zonk.',
+                'Udah siap snack, tinggal cari tempat duduk.',
+                'Lowkey seneng banget bisa jalan bareng hari ini.',
+                'Gue udah siapin surprise kecil buat dia.',
+                'Kalau filmnya sedih, jangan nangis duluan ya WKWK.',
+                'Red flag kalau dia ngabisin popcorn gue.',
+                'Relationship goals: nonton bareng, pulang bareng.',
+                'Ini sih definisi healing tipis-tipis.',
+                'Malam ini punya kita berdua. Eaaa.',
+                'Dia happy, gue happy. Sesimpel itu.',
+                'Bentar lagi mulai, jangan sampai telat ya sayang.',
+            ]
+
+            : [
+                `Gue mau nonton ${movie}, lu sendiri mau nonton apa?`,
+                `Gue sama bestie mau nonton ${movie}. Lu sama siapa?`,
+                'Spill dong, lu lagi nunggu film apa?',
+                'Tempatnya cozy juga ya, betah gue di sini.',
+                'POV: tiket udah dibeli, nomor studio malah lupa.',
+                `Katanya ${movie} plot twist-nya gila. Jangan spoiler ya!`,
+                'Popcorn tuh wajib sih. Ini bukan opini, ini fakta.',
+                'Nonton horor sendirian? Mental lu kuat juga.',
+                'Gue lagi nunggu temen. Katanya OTW, dari tadi OTW.',
+                'Habis nonton enaknya makan apa ya? Ada rekomendasi?',
+                'Nonton sendiri tuh valid banget, yang penting happy.',
+                'Sofa ini nyaman banget, literally pengen rebahan.',
+                'Eh, merch-nya lucu banget. Racun belanja nih.',
+                'Weekend gini rame parah, no debat.',
+                'Lu udah siap nonton? Jangan sampai kelewatan opening.',
+                'Sambil nunggu, scroll TikTok dulu lah.',
+                'Trailer-nya aja udah keren, semoga filmnya nggak zonk.',
+                'Lu tim kursi tengah atau belakang? Gue tim tengah sih.',
+                'Snack aman, tiket aman, saldo tinggal kenangan.',
+                'Datang buat nonton, pulang bawa cerita.',
+                'Gue cuma mau healing, bukan ketemu plot twist kehidupan.',
+                'When hidup lagi capek-capeknya, bioskop jadi pelarian.',
+                'Literally butuh hiburan setelah minggu yang hectic.',
+                'Bestie gue lama banget, kayak nunggu season baru.',
+                'Ini bioskop apa tempat healing? Vibes-nya nyaman banget.',
+                'Ada yang mau tukeran rekomendasi film nggak?',
+                'Jujur gue lebih excited sama popcorn-nya.',
+                'Film bagus, sound bagus, hidup terasa valid.',
+                'Gue datang tepat waktu, sebuah pencapaian langka.',
+                'No spoiler ya, gue belum nonton!',
+            ];
+
+    return replies[
+        Math.floor(Math.random() * replies.length)
+    ];
+}
+
 
     function interactWithNpc(npc) {
         if (!npc) {
