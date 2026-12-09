@@ -468,34 +468,13 @@ export function initCinema3D(container, config) {
         tableLeg.position.set(0, 0.22, 1.05);
         grp.add(tableLeg);
 
-        const outlet = new THREE.Group();
-        outlet.position.set(1.56, 0.55, -0.15);
-        const outletPlate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.05), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
-        outlet.add(outletPlate);
-        [-0.04, 0.04].forEach((socketX) => {
-            const socketHole = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.018, 0.018, 0.045, 8),
-                new THREE.MeshBasicMaterial({ color: 0x111111 })
-            );
-            socketHole.rotation.x = Math.PI / 2;
-            socketHole.position.set(socketX, 0, 0.03);
-            outlet.add(socketHole);
-        });
-        const outletLed = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), new THREE.MeshBasicMaterial({ color: 0x111111 }));
-        outletLed.position.set(0, 0.06, 0.035);
-        outlet.add(outletLed);
-        outlet.traverse((child) => { child.userData.chargeOutlet = true; });
-        grp.add(outlet);
-
         const slots = [-0.68, 0.68].map((localX) => {
             const world = toWorldOffset(cx, cz, rotY, localX, 0.08);
-            const outlet = toWorldOffset(cx, cz, rotY, 1.56, -0.12);
             return {
                 x: world.x,
                 z: world.z,
                 y: 1.18,
                 yaw: rotY + Math.PI,
-                outletPos: new THREE.Vector3(outlet.x, 0.55, outlet.z),
             };
         });
         const spot = { x: cx, z: cz, label: 'Sofa Lobby', slots };
@@ -3166,27 +3145,66 @@ export function initCinema3D(container, config) {
 
     function getNpcReply(npc) {
         const movie = movieTitle || 'film favorit';
+        const nearbyWalkingPair = npc.role === 'visitor' && interactableNpcs.some((otherNpc) =>
+            otherNpc.role === 'couple_walk' &&
+            Math.hypot(npc.group.position.x - otherNpc.group.position.x, npc.group.position.z - otherNpc.group.position.z) < 4.5
+        );
+        if (nearbyWalkingPair && Math.random() < 0.75) {
+            const pairReplies = [
+                'Kapan ya bisa jalan berdua kayak gitu? Gemes banget.',
+                'Liat yang gandengan jadi pengen punya gandengan juga, wkwk.',
+                'Couple goals tipis-tipis. Kapan ya aku begitu?',
+            ];
+            return pairReplies[Math.floor(Math.random() * pairReplies.length)];
+        }
+
         const replies = npc.role === 'guard'
             ? [
-                'Mau ke studio? Lewat koridor sana, ya.',
-                'Barangnya jangan ketinggalan, ya.',
-                'Toiletnya di ujung sana, tuh.',
-                'Tiket udah ada? Studionya di lorong, ya.',
+                'Mau ke studio? Lurus lewat koridor sana, ya.',
+                'Barang bawaan aman? Jangan sampai ketinggalan, nih.',
+                'Toiletnya di ujung koridor, tuh.',
+                'Tiket udah siap? Nanti tinggal masuk aja.',
+                'Masih ada waktu kok, santai aja.',
+                'Rame juga malam ini. Hati-hati jangan kepisah.',
+                'Mau cari studio? Cek tiketnya dulu biar nggak salah masuk.',
+                'Popcorn udah dibeli? Biar nontonnya makin asik.',
             ]
             : npc.role === 'couple_seat' || npc.role === 'couple_walk'
                 ? [
-                    `Kita mau nonton ${movie} nih.`,
-                    `Dia ngajak nonton ${movie}, katanya bagus.`,
-                    'Mau beli popcorn dulu, nih.',
-                    'Akhirnya jadi nonton juga!',
+                    'Date night, nih. Akhirnya nonton bareng.',
+                    `Kita nonton ${movie}, katanya bagus banget.`,
+                    'Dia pilih film, aku bagian pilih snack. Fair, kan?',
+                    'Gandengan dulu, takut kepisah pas rame, wkwk.',
+                    'Couple goals tipis-tipis, hehe.',
+                    'Habis ini cari minum dulu.',
+                    'Nonton bareng tuh vibes-nya beda, ya.',
+                    'Filmnya mulai bentar lagi, gas masuk.',
+                    'Dia yang ngajak, aku yang semangat.',
+                    'Udah siapin snack, tinggal cari kursi aja.',
+                    'Akhirnya bisa quality time juga.',
+                    'Semoga filmnya sebagus trailernya, ya.',
                 ]
                 : [
                     `Aku mau nonton ${movie}, nih. Kamu film apa?`,
-                    `Nonton sama teman. Kamu ke sini bareng siapa?`,
-                    'Masih nunggu film mulai. Sofanya enak juga.',
-                    'Eh, topi Movie Merch lucu, ya.',
-                    'Aku sama keluarga. Kamu sendiri atau rame-rame?',
-                    `Katanya ${movie} bagus banget. Bener nggak, ya?`,
+                    `Aku sama bestie mau nonton ${movie}. Kamu sama siapa?`,
+                    'Spill dong, kamu nonton apa?',
+                    'Lagi nunggu jam tayang. Vibes-nya adem juga di sini.',
+                    'POV: tiket udah dibeli, tapi lupa nomor studionya wkwk.',
+                    `Katanya ${movie} plot twist-nya gila. Jangan spoiler, ya!`,
+                    'Popcorn dulu tuh wajib sih. Setuju nggak?',
+                    'Nonton horor enaknya rame-rame, biar ada temen teriak.',
+                    'Lagi nunggu temen. Katanya bentar, tapi kok lama ya?',
+                    'Habis nonton biasanya cari makan. Kamu mau ke mana?',
+                    'Nonton sendiri juga oke, yang penting filmnya seru.',
+                    'Sofa ini nyaman, fix pengen rebahan bentar.',
+                    'Eh, topi Movie Merch lucu. Jadi pengen beli.',
+                    'Weekend gini rame banget, no debat.',
+                    'Udah siap nonton? Jangan sampai kelewatan opening-nya.',
+                    'Nunggu film mulai sambil scroll, seperti biasa.',
+                    'Aku baru lihat trailernya. Kayaknya bakal seru, deh.',
+                    'Kamu tim duduk depan atau agak belakang?',
+                    'Snack aman, tiket aman. Tinggal nunggu mulai!',
+                    'Datang sama keluarga kali ini. Biasanya sama temen.',
                 ];
         return replies[Math.floor(Math.random() * replies.length)];
     }
@@ -3196,9 +3214,9 @@ export function initCinema3D(container, config) {
             return false;
         }
         const reply = npc.role === 'cashier_ticket'
-            ? `Nih tiketnya. Langsung ke ${targetStudioName}, ya!`
+            ? `Tiketnya udah siap. Langsung ke ${targetStudioName} aja, ya!`
             : npc.role === 'cashier_cafe'
-                ? 'Mau popcorn atau minum? Tinggal pilih aja, ya.'
+                ? 'Mau popcorn atau minum? Pilih aja dulu, ya.'
                 : getNpcReply(npc);
         showNpcBubble(npc, reply);
         onZoneChange(`${npc.label}: "${reply}"`);
@@ -3214,7 +3232,11 @@ export function initCinema3D(container, config) {
             return talkToCashier();
         }
         if (isSeated) {
-            return toggleChargingPhone();
+            if (seatedOutletPos) {
+                return toggleChargingPhone();
+            }
+            onZoneChange('Lagi duduk santai. Gerakkan joystick untuk berdiri.');
+            return false;
         }
         const nearbySpot = getNearestSittable(2.4);
         const nearMerch = Math.hypot(camera.position.x - 2.3, camera.position.z - 20.2) < 3.3;
@@ -3511,7 +3533,7 @@ export function initCinema3D(container, config) {
         const merchDistanceForProx = Math.hypot(camera.position.x - 2.3, camera.position.z - 20.2);
         const nearCafeForProx = Math.hypot(camera.position.x - (-10.6), camera.position.z - 16.9) < 3.6;
         const nearestNpcForProx = getNearestNpc();
-        const nearestSpotForProx = getNearestSittable(2.4);
+        const nearestSpotForProx = isSeated ? null : getNearestSittable(2.4);
         const spotDistanceForProx = nearestSpotForProx
             ? Math.hypot(camera.position.x - nearestSpotForProx.x, camera.position.z - nearestSpotForProx.z)
             : Infinity;
