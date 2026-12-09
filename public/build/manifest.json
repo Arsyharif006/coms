@@ -28,7 +28,7 @@
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CNHxMJuR.css",
+    "file": "assets/app-C4rxtIwm.css",
     "name": "app",
     "names": [
       "app.css"
@@ -43,7 +43,7 @@
     "isEntry": true
   },
   "resources/js/cinema-3d.js": {
-    "file": "assets/cinema-3d-DtKzg7A5.js",
+    "file": "assets/cinema-3d-2_BkUZag.js",
     "name": "cinema-3d",
     "src": "resources/js/cinema-3d.js",
     "isEntry": true

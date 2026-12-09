@@ -32,3 +32,64 @@ body { @apply bg-base text-primarytext font-sans antialiased; }
 /* Movie Card Title Visibility */
 .movie-card h3 { color: #FFFFFF; }
 .movie-card:hover h3 { color: #D4AF65; }
+
+/* 3D Hand Ticket (Print Admin Style + Map Unfold Animation) */
+.coms-ticket-overlay {
+    perspective: 1100px;
+}
+.coms-ticket-sheet {
+    transform-origin: bottom center;
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    transform: translateY(90px) scale(0.32) rotateX(58deg);
+    opacity: 0;
+}
+.coms-ticket-overlay.is-open .coms-ticket-sheet {
+    transform: translateY(0) scale(1) rotateX(0deg);
+    opacity: 1;
+}
+.coms-print-ticket {
+    position: relative;
+    display: grid;
+    grid-template-columns: 34% 66%;
+    background: #F6F2EA;
+    color: #181818;
+    border: 1px solid #D5CEC0;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    font-family: 'Courier New', Courier, monospace;
+    overflow: hidden;
+}
+.coms-print-ticket::before {
+    content: "COMS XXI   COMS XXI   COMS XXI   COMS XXI\ACOMS XXI   COMS XXI   COMS XXI   COMS XXI\ACOMS XXI   COMS XXI   COMS XXI   COMS XXI\ACOMS XXI   COMS XXI   COMS XXI   COMS XXI\ACOMS XXI   COMS XXI   COMS XXI   COMS XXI";
+    white-space: pre;
+    position: absolute;
+    inset: -40px;
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: 14px;
+    line-height: 2.2;
+    letter-spacing: 2px;
+    color: rgba(120, 108, 86, 0.11);
+    transform: rotate(-16deg);
+    pointer-events: none;
+    z-index: 0;
+}
+.coms-print-ticket .stub,
+.coms-print-ticket .main {
+    position: relative;
+    z-index: 1;
+}
+.coms-print-ticket .stub {
+    padding: 12px 10px 10px;
+    border-right: 1.5px dashed #8B8375;
+    font-size: 10px;
+    line-height: 1.4;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.coms-print-ticket .main {
+    padding: 12px 14px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}

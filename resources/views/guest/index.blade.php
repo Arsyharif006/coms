@@ -258,17 +258,99 @@
                                      class="w-11 h-11 rounded-full bg-gold/90 border-2 border-white/70 shadow-lg pointer-events-none transition-transform duration-75 will-change-transform"></div>
                             </div>
 
-                            {{-- Button Buka / Tutup Pintu (Icon-only) --}}
-                            <button type="button" id="btn-3d-door" aria-label="Buka atau tutup pintu" title="Buka / Tutup Pintu"
-                                    class="pointer-events-auto absolute bottom-4 right-4 z-20 w-14 h-14 rounded-full bg-black/75 border-2 border-gold/60 text-gold backdrop-blur-md shadow-xl active:scale-95 transition select-none flex items-center justify-center">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
-                                    <path d="M13 4h3a2 2 0 0 1 2 2v14"/>
-                                    <path d="M2 20h3"/>
-                                    <path d="M13 20h9"/>
-                                    <path d="M10 12v.01"/>
-                                    <path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/>
+                            {{-- Button Lihat Tiket (Icon-only, muncul setelah tanya tiket ke kasir) --}}
+                            <button type="button" id="btn-3d-ticket" aria-label="Lihat Tiket" title="Lihat Tiket"
+                                    class="hidden pointer-events-auto absolute bottom-20 right-4 z-20 w-14 h-14 rounded-full bg-gold text-black border-2 border-white/80 shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-black pointer-events-none">
+                                    <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+                                    <path d="M13 5v2"/>
+                                    <path d="M13 17v2"/>
+                                    <path d="M13 11v2"/>
                                 </svg>
                             </button>
+
+                            {{-- Button Interaksi (Kasir, Pintu & Layar Trailer) --}}
+                            <button type="button" id="btn-3d-interact" aria-label="Interaksi" title="Interaksi"
+                                    class="pointer-events-auto absolute bottom-4 right-4 z-20 w-14 h-14 rounded-full bg-black/75 border-2 border-gold/60 text-gold backdrop-blur-md shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
+                                    <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/>
+                                    <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/>
+                                    <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/>
+                                    <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        {{-- Popup Tiket Ala Print Admin dengan Animasi Buka Peta dari Tangan --}}
+                        @php
+                            $pMovieTitle = $sale->showtime->movie->title ?? '-';
+                            $pStudioName = $sale->showtime->studio->name ?? '-';
+                            preg_match('/\d+/', $pStudioName, $pStudioMatch);
+                            $pStudioNum = $pStudioMatch[0] ?? strtoupper(substr($pStudioName, 0, 2));
+                            $pShowDate = $sale->showtime->showtime_date;
+                            $pDateShort = $pShowDate ? $pShowDate->format('D, d M') : '-';
+                            $pDateFull = $pShowDate ? $pShowDate->format('d M Y') : '-';
+                            $pStartTime = $sale->showtime->start_time ? substr($sale->showtime->start_time, 0, 5) : '-';
+                            $pUnitPrice = $sale->total_seats > 0 ? ($sale->total_amount / $sale->total_seats) : 0;
+                            $pItems = $sale->details->count()
+                                ? $sale->details->map(fn ($d) => [
+                                    'row' => $d->seat->row ?? preg_replace('/\d+/', '', $d->seat->seat_code ?? ''),
+                                    'num' => $d->seat->seat_number ?? preg_replace('/\D+/', '', $d->seat->seat_code ?? ''),
+                                    'price' => $d->price,
+                                    'ticket_code' => $d->ticket_code,
+                                ])
+                                : collect($sale->seats_snapshot ?? [])->map(fn ($c, $idx) => [
+                                    'row' => preg_replace('/\d+/', '', $c),
+                                    'num' => preg_replace('/\D+/', '', $c),
+                                    'price' => $pUnitPrice,
+                                    'ticket_code' => $sale->transaction_code . '-' . ($idx + 1),
+                                ]);
+                        @endphp
+                        <div id="ticket-3d-modal"
+                             class="coms-ticket-overlay hidden absolute inset-0 z-30 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+                            <div class="coms-ticket-sheet w-full max-w-lg max-h-full flex flex-col">
+                                <div class="overflow-y-auto space-y-3 pr-1 max-h-[75vh]">
+                                    @foreach($pItems as $pItem)
+                                    <div class="coms-print-ticket rounded-sm">
+                                        <div class="stub">
+                                            <div>
+                                                <div style="font-family:Georgia,serif;font-size:11px;font-weight:700;letter-spacing:0.08em;text-align:center;border-bottom:1px solid #BFB6A6;padding-bottom:4px;margin-bottom:6px;">COMS XXI</div>
+                                                <div style="font-family:Arial,sans-serif;font-weight:800;font-size:10.5px;text-transform:uppercase;margin-bottom:4px;">{{ $pMovieTitle }}</div>
+                                                <div>Date: <b>{{ $pDateFull }}</b></div>
+                                                <div>Time: <b>{{ $pStartTime }}</b></div>
+                                                <div style="margin-top:2px;">Row: <b>{{ $pItem['row'] }}</b> &nbsp; Seat: <b>{{ $pItem['num'] }}</b></div>
+                                                <div>Studio: <b>{{ $pStudioName }}</b></div>
+                                                <div>Price: <b>Rp {{ number_format($pItem['price'], 0, ',', '.') }}</b></div>
+                                                <div style="font-size:8.5px;margin-top:2px;">INCL. TAX</div>
+                                            </div>
+                                            <div style="margin-top:6px;padding-top:4px;border-top:1px dotted #BEB5A5;font-size:8.5px;color:#444;">
+                                                {{ $pItem['ticket_code'] }}
+                                            </div>
+                                        </div>
+                                        <div class="main">
+                                            <div>
+                                                <div style="font-family:Georgia,serif;font-size:16px;font-weight:700;letter-spacing:0.12em;text-align:center;border-bottom:1px solid #BFB6A6;padding-bottom:4px;margin-bottom:7px;">COMS CINEMA XXI</div>
+                                                <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px;">
+                                                    <div style="font-size:11px;line-height:1.5;flex:1;">
+                                                        <div style="font-family:Arial,sans-serif;font-size:13.5px;font-weight:800;text-transform:uppercase;margin-bottom:5px;">{{ $pMovieTitle }}</div>
+                                                        <div>DATE: <b>{{ $pDateShort }}</b></div>
+                                                        <div>TIME: <b>{{ $pStartTime }}</b></div>
+                                                        <div style="margin-top:3px;font-size:12px;">ROW: <b>{{ $pItem['row'] }}</b> &nbsp;&nbsp; SEAT: <b>{{ $pItem['num'] }}</b></div>
+                                                        <div style="margin-top:3px;">Price: <b>Rp {{ number_format($pItem['price'], 0, ',', '.') }}</b></div>
+                                                        <div style="font-size:9px;">INCL. TAX</div>
+                                                    </div>
+                                                    <div style="font-family:Arial,sans-serif;font-size:48px;font-weight:900;line-height:0.9;color:#141414;padding-left:4px;">{{ $pStudioNum }}</div>
+                                                </div>
+                                            </div>
+                                            <div style="margin-top:7px;padding-top:4px;border-top:1px dotted #BEB5A5;font-size:9px;color:#444;display:flex;justify-content:space-between;gap:6px;">
+                                                <span>{{ $pItem['ticket_code'] }}</span>
+                                                <span>{{ $sale->transaction_code }} • {{ strtoupper($sale->payment_method) }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    @endforeach
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -463,7 +545,9 @@
         const mobileControls = document.getElementById('mobile-3d-controls');
         const analogBase = document.getElementById('mobile-3d-analog');
         const analogKnob = document.getElementById('mobile-3d-knob');
-        const btnDoor = document.getElementById('btn-3d-door');
+        const btnInteract = document.getElementById('btn-3d-interact');
+        const isTouchMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+        let cssFullscreenActive = false;
 
         const cinemaConfig = @json($cinemaConfigData);
 
@@ -486,22 +570,29 @@
 
         async function enterFullscreenLandscape() {
             if (!stage3d) return;
-            try {
-                if (stage3d.requestFullscreen) {
-                    await stage3d.requestFullscreen();
-                } else if (stage3d.webkitRequestFullscreen) {
-                    stage3d.webkitRequestFullscreen();
+            cssFullscreenActive = true;
+            // Di perangkat mobile, gunakan CSS fullscreen agar iframe YouTube CSS3D tidak stall oleh compositor native fullscreen
+            if (!isTouchMobile) {
+                try {
+                    if (stage3d.requestFullscreen) {
+                        await stage3d.requestFullscreen();
+                    } else if (stage3d.webkitRequestFullscreen) {
+                        stage3d.webkitRequestFullscreen();
+                    }
+                    if (screen.orientation?.lock) {
+                        await screen.orientation.lock('landscape').catch(() => {});
+                    }
+                } catch (_) {
+                    // Fallback CSS fullscreen
                 }
-                if (screen.orientation?.lock) {
-                    await screen.orientation.lock('landscape').catch(() => {});
-                }
-            } catch (_) {
-                // Fallback CSS fullscreen
+            } else if (screen.orientation?.lock) {
+                screen.orientation.lock('landscape').catch(() => {});
             }
             applyFullscreenUi(true);
         }
 
         async function exitFullscreenLandscape() {
+            cssFullscreenActive = false;
             try {
                 if (document.fullscreenElement) {
                     await document.exitFullscreen();
@@ -515,13 +606,25 @@
 
         const onFsChange = () => {
             const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-            applyFullscreenUi(isFs);
-            if (!isFs && screen.orientation?.unlock) {
+            if (!isFs && !cssFullscreenActive) {
+                applyFullscreenUi(false);
+            } else if (isFs) {
+                applyFullscreenUi(true);
+            }
+            if (!isFs && !cssFullscreenActive && screen.orientation?.unlock) {
                 try { screen.orientation.unlock(); } catch (_) {}
             }
         };
         document.addEventListener('fullscreenchange', onFsChange);
         document.addEventListener('webkitfullscreenchange', onFsChange);
+
+        window.addEventListener('coms-3d-trailer-start', async () => {
+            if (isTouchMobile && document.fullscreenElement) {
+                cssFullscreenActive = true;
+                try { await document.exitFullscreen(); } catch (_) {}
+                applyFullscreenUi(true);
+            }
+        });
 
         btnFs?.addEventListener('click', enterFullscreenLandscape);
         btnExitFs?.addEventListener('click', exitFullscreenLandscape);
@@ -548,15 +651,16 @@
                         onZoneChange: (label) => {
                             if (zoneLabel) zoneLabel.textContent = label;
                         },
-                        onDoorProximity: ({ near, isOpen }) => {
-                            if (!btnDoor) return;
-                            btnDoor.setAttribute('title', near ? (isOpen ? 'Tutup Pintu' : 'Buka Pintu') : 'Buka / Tutup Pintu');
+                        onDoorProximity: ({ near, label }) => {
+                            if (!btnInteract) return;
+                            btnInteract.setAttribute('title', near && label ? label : 'Interaksi');
+                            btnInteract.setAttribute('aria-label', near && label ? label : 'Interaksi');
                             if (near) {
-                                btnDoor.classList.add('bg-gold', 'text-black', 'border-white');
-                                btnDoor.classList.remove('bg-black/75', 'text-gold', 'border-gold/60');
+                                btnInteract.classList.add('bg-gold', 'text-black', 'border-white');
+                                btnInteract.classList.remove('bg-black/75', 'text-gold', 'border-gold/60');
                             } else {
-                                btnDoor.classList.remove('bg-gold', 'text-black', 'border-white');
-                                btnDoor.classList.add('bg-black/75', 'text-gold', 'border-gold/60');
+                                btnInteract.classList.remove('bg-gold', 'text-black', 'border-white');
+                                btnInteract.classList.add('bg-black/75', 'text-gold', 'border-gold/60');
                             }
                         },
                     });
@@ -646,15 +750,63 @@
             });
         }
 
-        // Button Buka / Tutup Pintu (mobile / landscape / fullscreen)
-        btnDoor?.addEventListener('click', (e) => {
+        // Button Interaksi (Kasir, Buka/Tutup Pintu & Putar/Hentikan Trailer di Layar)
+        btnInteract?.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            window.comsCinema3D?.toggleDoor();
+            window.comsCinema3D?.interact();
         });
-        btnDoor?.addEventListener('touchstart', (e) => {
+        btnInteract?.addEventListener('touchstart', (e) => {
             e.stopPropagation();
         }, { passive: true });
+
+        // Button & Popup Lihat Tiket (Animasi Buka Peta dari Tangan)
+        const btnTicket3d = document.getElementById('btn-3d-ticket');
+        const modalTicket3d = document.getElementById('ticket-3d-modal');
+
+        function openTicketMapPopup() {
+            if (!modalTicket3d) return;
+            if (document.pointerLockElement) {
+                document.exitPointerLock?.();
+            }
+            modalTicket3d.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    modalTicket3d.classList.add('is-open');
+                });
+            });
+        }
+
+        function closeTicketMapPopup() {
+            if (!modalTicket3d) return;
+            modalTicket3d.classList.remove('is-open');
+            setTimeout(() => {
+                if (!modalTicket3d.classList.contains('is-open')) {
+                    modalTicket3d.classList.add('hidden');
+                }
+            }, 340);
+        }
+
+        window.addEventListener('coms-3d-ticket-received', () => {
+            btnTicket3d?.classList.remove('hidden');
+            openTicketMapPopup();
+        });
+        window.addEventListener('coms-3d-open-ticket', openTicketMapPopup);
+
+        btnTicket3d?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (modalTicket3d?.classList.contains('is-open')) {
+                closeTicketMapPopup();
+            } else {
+                openTicketMapPopup();
+            }
+        });
+        modalTicket3d?.addEventListener('click', (e) => {
+            if (!e.target.closest('.coms-print-ticket')) {
+                closeTicketMapPopup();
+            }
+        });
 
         btn2d?.addEventListener('click', () => setMode('2d'));
         btn3d?.addEventListener('click', () => setMode('3d'));

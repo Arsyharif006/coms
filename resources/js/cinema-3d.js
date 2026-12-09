@@ -121,6 +121,7 @@ export function initCinema3D(container, config) {
         myCodes = [],
         onZoneChange = () => {},
         onDoorProximity = () => {},
+        onTicketReceived = () => {},
     } = config;
 
     // Scene & Renderer
@@ -827,18 +828,6 @@ export function initCinema3D(container, config) {
     tvScreen.position.set(-7.2, 2.85, 8.39);
     scene.add(tvScreen);
 
-    // Poster Coming Soon di dinding antara Loket & F&B
-    const csTex = createTextTexture(['COMING SOON', 'AT COMS LUXURY CINEMA'], {
-        width: 340, height: 460, bg: '#151019', border: '#D4AF65', titleColor: '#FFD770', subColor: '#F5F3EF', fontSizeTitle: 28, fontSizeSub: 18,
-    });
-    const csFrame = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 1.35), goldMat);
-    csFrame.position.set(-13.74, 2.7, 14.15);
-    scene.add(csFrame);
-    const csBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 1.75), new THREE.MeshBasicMaterial({ map: csTex }));
-    csBoard.rotation.y = Math.PI / 2;
-    csBoard.position.set(-13.68, 2.7, 14.15);
-    scene.add(csBoard);
-
     // 3b. Karpet Mewah di bawah Area Tempat Duduk Lounge (kanan Lobby)
     const loungeRug = new THREE.Mesh(
         new THREE.PlaneGeometry(5.2, 11.5),
@@ -1017,7 +1006,7 @@ export function initCinema3D(container, config) {
     const targetDoorZ = targetDoor.zPos;
     const targetSide = targetDoor.side; // -1 = Kiri (-6.5), +1 = Kanan (+6.5)
     const isTargetVip = targetDoor.isVip;
-    const vipHallLen = isTargetVip ? 4.5 : 0; // Khusus VIP masuk lorong lagi sepanjang 4.5m!
+    const studioHallLen = isTargetVip ? 4.8 : 3.8; // Semua studio punya lorong masuk setelah pintu!
 
     // Tembok koridor di sisi yang TIDAK dituju tetap tertutup penuh; sisi yang dituju berlubang PERSIS seukuran pintu
     [-1, 1].forEach((s) => {
@@ -1384,7 +1373,8 @@ export function initCinema3D(container, config) {
         addCollider(roomCenterX - tSide * 0.4, -20.4, 1.4, 0.6);
     });
 
-    // Render Semua Pintu Studio di KIRI & KANAN Koridor (khusus VIP ada lorong tambahan sebelum pintu!)
+    // Render Semua Pintu Studio di KIRI & KANAN Koridor (semua studio punya lorong masuk setelah pintu)
+    let targetStudioDoorObj = null;
     studioDoors.forEach(({ studio: st, isLeft, side, zPos, isVip, isTarget }) => {
         const wallX = side * 6.32;
         const frameMat = isTarget
@@ -1404,64 +1394,67 @@ export function initCinema3D(container, config) {
         lintel.position.set(wallX + side * 0.12, doorH + 0.05, zPos);
         scene.add(lintel);
 
+        let studioEntryDoorObj = null;
+
         if (isTarget) {
-            if (isVip) {
-                // Bangun Lorong Khusus VIP (4.5m) sebelum pintu masuk Studio VIP!
-                const vipCenterX = side * (6.5 + vipHallLen / 2);
-                const vipEndX = side * (6.5 + vipHallLen);
+            // Bangun Lorong Masuk Studio (pintu -> lorong -> auditorium) untuk semua jenis studio
+            const hallCenterX = side * (6.5 + studioHallLen / 2);
+            const hallEndX = side * (6.5 + studioHallLen);
 
-                const vipFloor = new THREE.Mesh(
-                    new THREE.PlaneGeometry(vipHallLen + 0.4, doorW + 0.4),
-                    new THREE.MeshStandardMaterial({ color: 0x3b1320, roughness: 0.8 })
-                );
-                vipFloor.rotation.x = -Math.PI / 2;
-                vipFloor.position.set(vipCenterX, 0.012, zPos);
-                scene.add(vipFloor);
+            const hallFloor = new THREE.Mesh(
+                new THREE.PlaneGeometry(studioHallLen + 0.4, doorW + 0.4),
+                new THREE.MeshStandardMaterial({ color: isVip ? 0x3b1320 : 0x2b151c, roughness: 0.82 })
+            );
+            hallFloor.rotation.x = -Math.PI / 2;
+            hallFloor.position.set(hallCenterX, 0.012, zPos);
+            scene.add(hallFloor);
 
-                const vipCeil = new THREE.Mesh(new THREE.PlaneGeometry(vipHallLen + 0.4, doorW + 0.4), lobbyCeilingMat);
-                vipCeil.rotation.x = Math.PI / 2;
-                vipCeil.position.set(vipCenterX, 3.6, zPos);
-                scene.add(vipCeil);
+            const hallCeil = new THREE.Mesh(new THREE.PlaneGeometry(studioHallLen + 0.4, doorW + 0.4), lobbyCeilingMat);
+            hallCeil.rotation.x = Math.PI / 2;
+            hallCeil.position.set(hallCenterX, 3.6, zPos);
+            scene.add(hallCeil);
 
-                // Dinding kiri & kanan lorong VIP
-                addWall(vipHallLen, 3.6, 0.3, vipCenterX, 1.8, zPos + doorHalfW + 0.15, lobbyWallMat, true);
-                addWall(vipHallLen, 3.6, 0.3, vipCenterX, 1.8, zPos - doorHalfW - 0.15, lobbyWallMat, true);
+            // Dinding kiri & kanan lorong masuk studio
+            addWall(studioHallLen, 3.6, 0.3, hallCenterX, 1.8, zPos + doorHalfW + 0.15, lobbyWallMat, true);
+            addWall(studioHallLen, 3.6, 0.3, hallCenterX, 1.8, zPos - doorHalfW - 0.15, lobbyWallMat, true);
 
-                // Lampu hangat di dalam lorong VIP
-                const vipLight = new THREE.PointLight(0xffdf96, 2.2, 10, 1.4);
-                vipLight.position.set(vipCenterX, 3.2, zPos);
-                scene.add(vipLight);
+            // Lampu hangat di dalam lorong masuk studio
+            const hallLight = new THREE.PointLight(isVip ? 0xffdf96 : 0xffd28a, 2.2, 10, 1.4);
+            hallLight.position.set(hallCenterX, 3.2, zPos);
+            scene.add(hallLight);
 
-                // Kusen & Pintu VIP yang TERBUKA di ujung lorong VIP
-                const vPostL = postL.clone();
-                vPostL.position.x = vipEndX;
-                scene.add(vPostL);
-                const vPostR = postR.clone();
-                vPostR.position.x = vipEndX;
-                scene.add(vPostR);
-                const vLintel = lintel.clone();
-                vLintel.position.x = vipEndX;
-                scene.add(vLintel);
+            // Pintu masuk interaktif di mulut koridor (masuk pintu dulu, lalu lorong, lalu auditorium)
+            const studioDoorPivot = new THREE.Group();
+            studioDoorPivot.position.set(side * 6.52, 0, zPos + doorHalfW - 0.06);
+            const studioDoorLeaf = createDetailedDoorLeaf(doorW - 0.12, doorH - 0.05, isVip ? 0x4a2515 : 0x3b2317, 1);
+            studioDoorLeaf.position.set(0, (doorH - 0.05) / 2, -(doorW - 0.12) / 2);
+            studioDoorPivot.add(studioDoorLeaf);
+            scene.add(studioDoorPivot);
 
-                const openDoorPivot = new THREE.Group();
-                openDoorPivot.position.set(vipEndX, 0, zPos + doorHalfW - 0.06);
-                openDoorPivot.rotation.y = side > 0 ? -Math.PI * 0.44 : Math.PI * 0.44;
+            const studioDoorCollider = addCollider(side * 6.52, zPos, 0.35, doorW);
+            studioEntryDoorObj = {
+                pivot: studioDoorPivot,
+                collider: studioDoorCollider,
+                isOpen: false,
+                openAngle: side > 0 ? -Math.PI * 0.44 : Math.PI * 0.44,
+                x: side * 6.52,
+                z: zPos,
+                label: `Pintu ${st.name}`,
+            };
+            studioDoorPivot.traverse((ch) => { ch.userData.toiletDoorObj = studioEntryDoorObj; });
+            interactiveDoors.push(studioEntryDoorObj);
+            targetStudioDoorObj = studioEntryDoorObj;
 
-                const openLeaf = createDetailedDoorLeaf(doorW - 0.12, doorH - 0.05, 0x4a2515, 1);
-                openLeaf.position.set(0, (doorH - 0.05) / 2, -(doorW - 0.12) / 2);
-                openDoorPivot.add(openLeaf);
-                scene.add(openDoorPivot);
-            } else {
-                // Studio Regular / IMAX: Daun pintu langsung terbuka di koridor
-                const openDoorPivot = new THREE.Group();
-                openDoorPivot.position.set(side * 6.55, 0, zPos + doorHalfW - 0.06);
-                openDoorPivot.rotation.y = side > 0 ? -Math.PI * 0.44 : Math.PI * 0.44;
-
-                const openLeaf = createDetailedDoorLeaf(doorW - 0.12, doorH - 0.05, 0x3b2317, 1);
-                openLeaf.position.set(0, (doorH - 0.05) / 2, -(doorW - 0.12) / 2);
-                openDoorPivot.add(openLeaf);
-                scene.add(openDoorPivot);
-            }
+            // Kusen pembatas di ujung lorong sebelum masuk ruang studio auditorium
+            const ePostL = postL.clone();
+            ePostL.position.x = hallEndX;
+            scene.add(ePostL);
+            const ePostR = postR.clone();
+            ePostR.position.x = hallEndX;
+            scene.add(ePostR);
+            const eLintel = lintel.clone();
+            eLintel.position.x = hallEndX;
+            scene.add(eLintel);
         } else {
             // Pintu tertutup untuk studio lain (dengan detail handle, kickplate & molding)
             const closedDoor = createDetailedDoorLeaf(doorW - 0.12, doorH - 0.05, isVip ? 0x3a2016 : 0x261d22, 1);
@@ -1512,7 +1505,7 @@ export function initCinema3D(container, config) {
     const audWidth = Math.max(11, centerAisleGap + (halfMax * 2 - 1) * seatSpacingX + 1.15);
     const audDepth = Math.max(26, totalRows * 1.7 + 15);
 
-    const audEntryX = targetSide * (6.5 + (vipHallLen > 0 ? vipHallLen : 0.42));
+    const audEntryX = targetSide * (6.5 + studioHallLen);
     const audStartX = targetSide > 0 ? audEntryX : audEntryX - audWidth;
     const audFarWallX = targetSide > 0 ? audStartX + audWidth : audStartX;
     const audCenterX = audStartX + audWidth / 2;
@@ -1612,7 +1605,8 @@ export function initCinema3D(container, config) {
         iframe.style.height = '100%';
         iframe.style.border = '0';
         iframe.style.pointerEvents = 'none';
-        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
         iframe.allowFullscreen = true;
         iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(key)}?autoplay=1&rel=0&playsinline=1&modestbranding=1`;
         wrapper.appendChild(iframe);
@@ -1627,6 +1621,7 @@ export function initCinema3D(container, config) {
         tmdbScreenState.iframeEl = iframe;
         tmdbScreenState.isTrailerPlaying = true;
         auditoriumLight.intensity = 0.9;
+        window.dispatchEvent(new CustomEvent('coms-3d-trailer-start'));
     }
 
     function toggleScreenTrailer(moveToStudio = false) {
@@ -2090,9 +2085,10 @@ export function initCinema3D(container, config) {
 
         seats.forEach((st, sIdx) => {
             const isLeftWing = sIdx < halfIdx;
+            // Menghadap layar (+Z): sisi KIRI adalah +X, sisi KANAN adalah -X (selaras dengan peta 2D: A1 di kiri!)
             const seatX = isLeftWing
-                ? audCenterX - centerAisleGap / 2 - (halfIdx - sIdx - 0.5) * seatSpacingX
-                : audCenterX + centerAisleGap / 2 + (sIdx - halfIdx + 0.5) * seatSpacingX;
+                ? audCenterX + centerAisleGap / 2 + (halfIdx - sIdx - 0.5) * seatSpacingX
+                : audCenterX - centerAisleGap / 2 - (sIdx - halfIdx + 0.5) * seatSpacingX;
 
             const seatCode = st.seat_code;
             const isMine = myCodes.includes(seatCode);
@@ -2317,13 +2313,17 @@ export function initCinema3D(container, config) {
 
     function startAutoTour() {
         setCameraImmediate(0, 1.7, 17.5, 0.25, -0.03);
+        if (targetStudioDoorObj && !targetStudioDoorObj.isOpen) {
+            targetStudioDoorObj.isOpen = true;
+            targetStudioDoorObj.collider.active = false;
+        }
         tourActive = true;
         const turnYaw = targetSide > 0 ? -Math.PI / 2 : Math.PI / 2;
         tourWaypoints = [
             { x: -1.8, y: 1.7, z: 14.5, yaw: 0.45, pitch: -0.03, speed: 0.035, label: 'Lobby Terang • Loket & F&B' },
             { x: 0, y: 1.7, z: 7.5, yaw: 0, pitch: -0.02, speed: 0.04, label: 'Masuk Koridor Studio' },
-            { x: 0, y: 1.7, z: targetDoorZ, yaw: turnYaw, pitch: -0.02, speed: 0.04, label: `Menuju Pintu ${targetStudioName}` },
-            ...(isTargetVip ? [{ x: targetSide * (6.5 + vipHallLen / 2), y: 1.7, z: targetDoorZ, yaw: turnYaw, pitch: -0.02, speed: 0.04, label: 'Melewati Lorong Khusus VIP' }] : []),
+            { x: 0, y: 1.7, z: targetDoorZ, yaw: turnYaw, pitch: -0.02, speed: 0.04, label: `Masuk Pintu ${targetStudioName}` },
+            { x: targetSide * (6.5 + studioHallLen / 2), y: 1.7, z: targetDoorZ, yaw: turnYaw, pitch: -0.02, speed: 0.04, label: `Lorong Masuk ${targetStudioName}` },
             { x: audCenterX, y: 1.75, z: targetDoorZ, yaw: 0, pitch: 0.08, speed: 0.045, label: 'Lorong Tengah Bawah Layar' },
             { ...presets.mySeat, speed: 0.045 },
         ];
@@ -2349,13 +2349,46 @@ export function initCinema3D(container, config) {
             });
         }
         if (!door) {
-            if (notifyIfNone) onZoneChange('Dekati pintu toilet untuk buka/tutup');
+            if (notifyIfNone) onZoneChange('Dekati pintu untuk buka/tutup');
             return false;
         }
         door.isOpen = !door.isOpen;
         door.collider.active = !door.isOpen;
         onZoneChange(door.isOpen ? `${door.label} Dibuka` : `${door.label} Ditutup`);
         return true;
+    }
+
+    let hasTicketFromCashier = false;
+    function talkToCashier() {
+        if (!hasTicketFromCashier) {
+            hasTicketFromCashier = true;
+            onZoneChange(`Kasir: "Ini tiket ${movieTitle} (${targetStudioName}), silakan!"`);
+            onTicketReceived();
+            window.dispatchEvent(new CustomEvent('coms-3d-ticket-received'));
+        } else {
+            window.dispatchEvent(new CustomEvent('coms-3d-open-ticket'));
+        }
+        return true;
+    }
+
+    function interactNearest() {
+        if (toggleNearestOrClickedToiletDoor(null, false)) {
+            return true;
+        }
+        const nearLoket = Math.hypot(camera.position.x - (-10.6), camera.position.z - 11.4) < 3.6;
+        if (nearLoket) {
+            return talkToCashier();
+        }
+        const inAud =
+            camera.position.x >= audStartX - 0.8 &&
+            camera.position.x <= audStartX + audWidth + 0.8 &&
+            camera.position.z <= audFrontZ - 0.1;
+        if (inAud && tmdbScreenState.primaryTrailerKey) {
+            toggleScreenTrailer(false);
+            return true;
+        }
+        onZoneChange('Dekati kasir, pintu, atau masuk ke studio untuk berinteraksi');
+        return false;
     }
 
     canvasEl.addEventListener('mousedown', (e) => {
@@ -2380,6 +2413,11 @@ export function initCinema3D(container, config) {
                 toggleNearestOrClickedToiletDoor(obj);
                 return;
             }
+        }
+        const loketHits = raycaster.intersectObject(loketGroup, true);
+        if (loketHits.length > 0 && loketHits[0].distance < 5.5) {
+            talkToCashier();
+            return;
         }
         const screenHits = raycaster.intersectObject(cinemaScreen, false);
         if (screenHits.length > 0 && tmdbScreenState.primaryTrailerKey) {
@@ -2461,7 +2499,7 @@ export function initCinema3D(container, config) {
             keys[code] = true;
         }
         if (code === 'KeyE') {
-            toggleNearestOrClickedToiletDoor();
+            interactNearest();
         }
         if (code === 'ShiftLeft' || code === 'ShiftRight') keys.Shift = true;
     };
@@ -2521,10 +2559,42 @@ export function initCinema3D(container, config) {
                 nearestDoor = d;
             }
         });
-        const proxKey = nearestDoor ? `${nearestDoor.label}:${nearestDoor.isOpen}` : 'none';
+        const nearLoketForProx = Math.hypot(camera.position.x - (-10.6), camera.position.z - 11.4) < 3.6;
+        const inAudForProx =
+            camera.position.x >= audStartX - 0.8 &&
+            camera.position.x <= audStartX + audWidth + 0.8 &&
+            camera.position.z <= audFrontZ - 0.1;
+
+        let proxKey = 'none';
+        let proxPayload = { near: false, isOpen: false, label: '', type: 'none' };
+        if (nearestDoor) {
+            proxKey = `door:${nearestDoor.label}:${nearestDoor.isOpen}`;
+            proxPayload = {
+                near: true,
+                isOpen: nearestDoor.isOpen,
+                label: nearestDoor.isOpen ? `Tutup ${nearestDoor.label}` : `Buka ${nearestDoor.label}`,
+                type: 'door',
+            };
+        } else if (nearLoketForProx) {
+            proxKey = `cashier:${hasTicketFromCashier}`;
+            proxPayload = {
+                near: true,
+                isOpen: hasTicketFromCashier,
+                label: hasTicketFromCashier ? 'Lihat Tiket Saya' : 'Tanya Tiket ke Kasir',
+                type: 'cashier',
+            };
+        } else if (inAudForProx && tmdbScreenState.primaryTrailerKey) {
+            proxKey = `screen:${tmdbScreenState.isTrailerPlaying}`;
+            proxPayload = {
+                near: true,
+                isOpen: tmdbScreenState.isTrailerPlaying,
+                label: tmdbScreenState.isTrailerPlaying ? 'Hentikan Trailer' : 'Putar Trailer di Layar',
+                type: 'screen',
+            };
+        }
         if (proxKey !== lastDoorProximityKey) {
             lastDoorProximityKey = proxKey;
-            onDoorProximity(nearestDoor ? { near: true, isOpen: nearestDoor.isOpen, label: nearestDoor.label } : { near: false, isOpen: false, label: '' });
+            onDoorProximity(proxPayload);
         }
 
         // Animasi pengunjung bioskop berjalan santai
@@ -2664,6 +2734,7 @@ export function initCinema3D(container, config) {
             analogY = Math.max(-1, Math.min(1, y));
         },
         toggleDoor: () => toggleNearestOrClickedToiletDoor(null, true),
+        interact: () => interactNearest(),
         playTrailer: () => toggleScreenTrailer(true),
         stopTrailer: () => stopScreenTrailer(),
         resize: onResize,
