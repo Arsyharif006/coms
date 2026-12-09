@@ -4,6 +4,8 @@
 @section('content')
 @php
     $heroMovies = $nowShowing->count() ? $nowShowing->take(4) : $comingSoon->take(4);
+    $todayIds = $todayShowingIds ?? [];
+    $todayCount = count($todayIds);
     $allGenres = $nowShowing->merge($comingSoon)
         ->pluck('genre')
         ->filter()
@@ -18,12 +20,12 @@
 <section class="relative overflow-hidden border-b border-borderdark bg-[#09090B]">
     @if($heroMovies->count())
         @foreach($heroMovies as $idx => $hero)
-        <div class="hero-slide {{ $idx === 0 ? '' : 'hidden' }}" data-hero-index="{{ $idx }}">
-            {{-- Blurred Poster Backdrop --}}
+        <div class="hero-slide {{ $idx === 0 ? '' : 'hidden' }}" data-hero-index="{{ $idx }}" data-hero-title="{{ $hero->title }}">
+            {{-- Wide Backdrop (diambil versi landscape dari TMDB, fallback poster blur) --}}
             <div class="absolute inset-0 pointer-events-none">
-                <img src="{{ $hero->poster_url }}" alt="" class="w-full h-full object-cover opacity-20 blur-2xl scale-110">
-                <div class="absolute inset-0 bg-gradient-to-r from-[#0B0B0D] via-[#0B0B0D]/90 to-[#0B0B0D]/60"></div>
-                <div class="absolute inset-0 bg-gradient-to-t from-[#0B0B0D] via-transparent to-[#0B0B0D]/50"></div>
+                <img src="{{ $hero->poster_url }}" alt="" class="hero-backdrop-img w-full h-full object-cover object-center opacity-25 blur-xl scale-105 transition-all duration-500">
+                <div class="absolute inset-0 bg-gradient-to-r from-[#0B0B0D] via-[#0B0B0D]/85 to-[#0B0B0D]/40"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-[#0B0B0D] via-transparent to-[#0B0B0D]/55"></div>
             </div>
 
             <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-7 pb-12 sm:pt-10 sm:pb-16 md:py-16 relative">
@@ -31,9 +33,15 @@
                     {{-- Left Info --}}
                     <div class="space-y-3.5 sm:space-y-4">
                         <div class="flex flex-wrap items-center gap-2">
+                            @if(in_array($hero->id, $todayIds))
+                            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.25em] px-2.5 sm:px-3 py-1 rounded-full bg-successx text-black animate-pulse">
+                                Tayang Hari Ini
+                            </span>
+                            @else
                             <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.25em] px-2.5 sm:px-3 py-1 rounded-full bg-gold text-black">
                                 {{ $hero->status === 'now_showing' ? 'Sedang Tayang' : 'Segera Tayang' }}
                             </span>
+                            @endif
                             @if($hero->age_rating)
                             <span class="text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full bg-elevated border border-borderdark text-primarytext">
                                 {{ $hero->age_rating }}
@@ -176,21 +184,27 @@
                 <div class="flex items-center gap-2">
                     <span class="w-1.5 h-6 rounded-full bg-gold"></span>
                     <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Sedang Tayang</h2>
+                    @if($todayCount)
+                    <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-successx text-black">
+                        {{ $todayCount }} Tayang Hari Ini
+                    </span>
+                    @endif
                 </div>
-                <p class="text-sm text-muted mt-1 ml-3.5">Klik poster film untuk melihat sinopsis lengkap &amp; jadwal studio</p>
+                <p class="text-sm text-muted mt-1 ml-3.5">Klik poster film untuk melihat sinopsis lengkap &amp; jadwal studio — film bertanda hijau bisa dibeli untuk jadwal hari ini</p>
             </div>
             <span class="text-xs text-gold font-semibold bg-gold/10 border border-gold/30 px-3.5 py-1.5 rounded-full">
                 {{ $nowShowing->count() }} Film Tersedia
             </span>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 sm:gap-6">
+        <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-5 lg:gap-6 hide-scrollbar">
             @foreach($nowShowing as $m)
             @php
                 $studioTypes = $m->showtimes->pluck('studio.studio_type')->filter()->unique()->values();
+                $isToday = in_array($m->id, $todayIds);
             @endphp
             <a href="{{ route('guest.movie', $m) }}"
-               class="movie-card group lux-card overflow-hidden flex flex-col hover:border-gold/60 hover:-translate-y-1 transition-all duration-300"
+               class="movie-card group lux-card overflow-hidden flex flex-col shrink-0 w-[68%] sm:w-auto snap-start hover:border-gold/60 hover:-translate-y-1 transition-all duration-300"
                data-title="{{ strtolower($m->title) }}"
                data-genre="{{ strtolower($m->genre ?? '') }}">
                 {{-- Poster --}}
@@ -206,9 +220,15 @@
                             {{ $m->age_rating }}
                         </span>
                         @endif
+                        @if($isToday)
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-successx text-black shadow animate-pulse">
+                            TAYANG HARI INI
+                        </span>
+                        @else
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-gold text-black shadow">
                             NOW SHOWING
                         </span>
+                        @endif
                     </div>
 
                     {{-- Bottom Studio Format Badges --}}
@@ -234,7 +254,7 @@
                         @if($m->showtimes->count())
                         <div class="mt-3 flex flex-wrap gap-1.5">
                             @foreach($m->showtimes->take(3) as $s)
-                            <span class="text-[10px] px-2 py-0.5 rounded bg-elevated text-secondarytext border border-borderdark font-mono">
+                            <span class="text-[10px] px-2 py-0.5 rounded font-mono {{ $s->showtime_date->isToday() ? 'bg-successx/15 text-successx border border-successx/40' : 'bg-elevated text-secondarytext border border-borderdark' }}">
                                 {{ substr($s->start_time, 0, 5) }}
                             </span>
                             @endforeach
@@ -272,10 +292,11 @@
             </span>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 sm:gap-6">
-            @foreach($comingSoon as $m)
+        <div id="coming-soon-grid" class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-5 lg:gap-6 hide-scrollbar">
+            @foreach($comingSoon as $idx => $m)
             <a href="{{ route('guest.movie', $m) }}"
-               class="movie-card group lux-card overflow-hidden flex flex-col hover:border-gold/50 hover:-translate-y-1 transition-all duration-300"
+               class="movie-card coming-soon-card group lux-card overflow-hidden flex flex-col shrink-0 w-[68%] sm:w-auto snap-start hover:border-gold/50 hover:-translate-y-1 transition-all duration-300 {{ $idx >= 12 ? 'sm:hidden' : '' }}"
+               data-cs-index="{{ $idx }}"
                data-title="{{ strtolower($m->title) }}"
                data-genre="{{ strtolower($m->genre ?? '') }}">
                 <div class="aspect-[2/3] bg-elevated relative overflow-hidden">
@@ -308,6 +329,15 @@
             </a>
             @endforeach
         </div>
+
+        @if($comingSoon->count() > 12)
+        <div id="coming-soon-more-wrap" class="hidden sm:flex justify-center mt-8">
+            <button type="button" id="btn-coming-soon-more"
+                    class="btn-dark !py-2.5 !px-6 text-xs sm:text-sm border-gold/40 text-gold hover:bg-gold hover:text-black transition">
+                Lihat Lebih Lanjut (+{{ min(12, $comingSoon->count() - 12) }} Film)
+            </button>
+        </div>
+        @endif
     </section>
     @endif
 
@@ -327,14 +357,50 @@
         <div class="mb-6">
             <div class="flex items-center gap-2">
                 <span class="w-1.5 h-6 rounded-full bg-gold"></span>
-                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Studio &amp; Pengalaman</h2>
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Cari Tahu Studio COMS</h2>
             </div>
-            <p class="text-sm text-muted mt-1 ml-3.5">Pilihan kelas studio untuk kenyamanan menonton terbaik</p>
+            <p class="text-sm text-muted mt-1 ml-3.5">Geser daftar studio, lalu klik salah satu untuk melihat detail kelasnya (VIP, Regular, IMAX, dll.)</p>
         </div>
 
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 hide-scrollbar">
             @foreach($studios as $studio)
-            <div class="lux-card p-5 hover:border-gold/40 transition flex flex-col justify-between">
+            @php
+                $features = match ($studio->studio_type) {
+                    'VIP' => [
+                        'Kursi recliner elektrik dengan sandaran kaki',
+                        'Selimut & bantal eksklusif di setiap kursi',
+                        'Layanan pelanggan khusus (dedicated butler)',
+                        'Akses lounge VIP sebelum penayangan',
+                    ],
+                    'IMAX' => [
+                        'Layar raksasa IMAX beresolusi tinggi',
+                        'Proyektor laser dengan warna lebih tajam',
+                        'Sistem audio surround khas IMAX',
+                        'Kursi berjarak lega untuk kenyamanan maksimal',
+                    ],
+                    'Premiere' => [
+                        'Luxury recliner empuk dengan sandaran kaki',
+                        'Butler service untuk pesanan makanan & minuman',
+                        'Private lounge eksklusif',
+                        'Pintu masuk khusus penonton Premiere',
+                    ],
+                    'Dolby' => [
+                        'Sistem audio Dolby Atmos yang mendalam',
+                        'Tata suara multidimensi 360°',
+                        'Kursi empuk dengan jarak lega',
+                        'Pencahayaan ambience yang nyaman',
+                    ],
+                    default => [
+                        'Proyektor resolusi tinggi',
+                        'Sistem audio surround',
+                        'Tata kursi ergonomis',
+                        'Harga tiket paling terjangkau',
+                    ],
+                };
+            @endphp
+            <button type="button"
+                    class="studio-card lux-card p-5 text-left shrink-0 w-[78%] sm:w-auto snap-start hover:border-gold/40 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between cursor-pointer"
+                    data-studio-id="{{ $studio->id }}">
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-3">
                         <span class="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-gold/15 text-gold border border-gold/30">
@@ -347,8 +413,61 @@
                         {{ $studio->description ?: 'Dilengkapi proyektor resolusi tinggi, sistem audio surround, dan tata kursi ergonomis.' }}
                     </p>
                 </div>
-            </div>
+                <div class="mt-4 pt-3 border-t border-borderdark/60 flex items-center justify-between text-xs font-semibold text-gold">
+                    <span>Lihat Detail Studio</span>
+                    <span class="group-hover:translate-x-1 transition-transform">→</span>
+                </div>
+            </button>
+
+            {{-- Template detail studio (diisi ke modal saat diklik) --}}
+            <template id="studio-tpl-{{ $studio->id }}">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-gold/15 text-gold border border-gold/30">
+                            Studio {{ $studio->studio_type }}
+                        </span>
+                        <span class="text-xs text-muted font-mono">{{ $studio->active_seats_count ?: $studio->capacity }} kursi</span>
+                    </div>
+
+                    <div>
+                        <h4 class="font-bold text-lg text-primarytext">{{ $studio->name }}</h4>
+                        <p class="text-sm text-secondarytext mt-2 leading-relaxed">
+                            {{ $studio->description ?: 'Dilengkapi proyektor resolusi tinggi, sistem audio surround, dan tata kursi ergonomis.' }}
+                        </p>
+                    </div>
+
+                    <div class="rounded-xl border border-borderdark bg-elevated p-4">
+                        <p class="text-[11px] uppercase tracking-wider text-gold font-bold mb-2.5">Fasilitas {{ $studio->studio_type }}</p>
+                        <ul class="space-y-2">
+                            @foreach($features as $feature)
+                            <li class="flex items-start gap-2.5 text-xs text-secondarytext">
+                                <span class="text-successx font-bold mt-px">✓</span>
+                                <span>{{ $feature }}</span>
+                            </li>
+                            @endforeach
+                        </ul>
+                    </div>
+
+                    <p class="text-[11px] text-muted leading-relaxed">
+                        Harga tiket menyesuaikan jadwal tayang di studio ini. Klik film lalu pilih jam tayang hari ini untuk membeli tiket.
+                    </p>
+                </div>
+            </template>
             @endforeach
+        </div>
+
+        {{-- Modal detail studio --}}
+        <div id="studio-modal" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+            <div class="absolute inset-0 bg-black/75 backdrop-blur-sm" data-studio-close></div>
+            <div class="relative mx-4 sm:mx-auto my-10 sm:my-16 max-w-lg lux-card overflow-hidden shadow-2xl">
+                <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-borderdark bg-secondary/70">
+                    <h3 id="studio-modal-title" class="font-bold text-base text-primarytext">Detail Studio</h3>
+                    <button type="button" data-studio-close
+                            class="w-8 h-8 rounded-lg border border-borderdark bg-elevated text-secondarytext hover:text-gold hover:border-gold/50 transition flex items-center justify-center"
+                            aria-label="Tutup">✕</button>
+                </div>
+                <div id="studio-modal-body" class="p-5 max-h-[65vh] overflow-y-auto"></div>
+            </div>
         </div>
     </section>
     @endif
@@ -392,15 +511,69 @@
         });
     });
 
+    // Fetch wide landscape backdrop dari TMDB untuk background Sorotan Hero (versi panjang)
+    heroSlides.forEach(async (slide) => {
+        const title = (slide.dataset.heroTitle || '').trim();
+        const img = slide.querySelector('.hero-backdrop-img');
+        if (!title || !img) return;
+        try {
+            const clean = title.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+            const res = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=8b6e9b0f80c1340d69cab7c761dadf27&query=${encodeURIComponent(clean)}`);
+            const data = await res.json();
+            const match = (data?.results || []).find((m) => m.backdrop_path);
+            if (!match?.backdrop_path) return;
+            const wideUrl = `https://image.tmdb.org/t/p/w1280${match.backdrop_path}`;
+            const pre = new Image();
+            pre.onload = () => {
+                img.src = wideUrl;
+                img.classList.remove('blur-xl', 'opacity-25', 'scale-105');
+                img.classList.add('opacity-40', 'sm:opacity-45');
+            };
+            pre.src = wideUrl;
+        } catch (_) {}
+    });
+
     // Live movie search & genre filter
     const searchInput = document.getElementById('movie-search-input');
     const genrePills = document.querySelectorAll('.genre-pill');
     const movieCards = document.querySelectorAll('.movie-card');
     const noMatchEl = document.getElementById('no-movie-match');
+    const comingSoonCards = Array.from(document.querySelectorAll('.coming-soon-card'));
+    const comingSoonMoreWrap = document.getElementById('coming-soon-more-wrap');
+    const btnComingSoonMore = document.getElementById('btn-coming-soon-more');
+    let comingSoonLimit = 12;
     let activeGenre = 'all';
+
+    function syncComingSoonPagination(isFiltering) {
+        if (!comingSoonCards.length) return;
+        comingSoonCards.forEach((card, idx) => {
+            if (isFiltering) {
+                card.classList.remove('sm:hidden');
+            } else {
+                card.classList.toggle('sm:hidden', idx >= comingSoonLimit);
+            }
+        });
+        if (comingSoonMoreWrap && btnComingSoonMore) {
+            const remaining = Math.max(0, comingSoonCards.length - comingSoonLimit);
+            if (isFiltering || remaining === 0) {
+                comingSoonMoreWrap.classList.add('sm:hidden');
+            } else {
+                comingSoonMoreWrap.classList.remove('sm:hidden');
+                btnComingSoonMore.textContent = `Lihat Lebih Lanjut (+${Math.min(12, remaining)} Film)`;
+            }
+        }
+    }
+
+    btnComingSoonMore?.addEventListener('click', () => {
+        comingSoonLimit += 12;
+        syncComingSoonPagination(false);
+    });
 
     function filterMovies() {
         const query = (searchInput?.value || '').trim().toLowerCase();
+        const isFiltering = Boolean(query) || activeGenre !== 'all';
+        syncComingSoonPagination(isFiltering);
+
         let visibleCount = 0;
 
         movieCards.forEach(card => {
@@ -436,5 +609,45 @@
             filterMovies();
         });
     });
+
+    // --- Modal detail studio (klik box studio -> tampilkan detail VIP/Regular/dll) ---
+    (function () {
+        const modal = document.getElementById('studio-modal');
+        const titleEl = document.getElementById('studio-modal-title');
+        const bodyEl = document.getElementById('studio-modal-body');
+        if (!modal || !titleEl || !bodyEl) return;
+
+        const openModal = (studioId, studioName) => {
+            const tpl = document.getElementById('studio-tpl-' + studioId);
+            if (!tpl) return;
+            titleEl.textContent = studioName;
+            bodyEl.innerHTML = '';
+            bodyEl.appendChild(tpl.content.cloneNode(true));
+            modal.classList.remove('hidden');
+            modal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+        };
+
+        const closeModal = () => {
+            modal.classList.add('hidden');
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        };
+
+        document.querySelectorAll('.studio-card').forEach((card) => {
+            card.addEventListener('click', () => {
+                const nameEl = card.querySelector('h3');
+                openModal(card.dataset.studioId, nameEl ? nameEl.textContent.trim() : 'Detail Studio');
+            });
+        });
+
+        modal.querySelectorAll('[data-studio-close]').forEach((el) => {
+            el.addEventListener('click', closeModal);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+        });
+    })();
 </script>
 @endpush

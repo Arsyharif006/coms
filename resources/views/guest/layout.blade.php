@@ -60,12 +60,33 @@
                 </svg>
                 Lacak Struk
             </a>
-            <a href="{{ route('login') }}" class="btn-dark !py-2 !px-3.5 text-xs sm:text-sm inline-flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                </svg>
-                <span>Petugas</span>
-            </a>
+
+            @auth('customer')
+                <a href="{{ route('purchase.my') }}"
+                   class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-elevated border border-borderdark text-secondarytext hover:text-gold hover:border-gold/50 transition">
+                    <svg class="w-3.5 h-3.5 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+                    </svg>
+                    Tiket Saya
+                </a>
+                <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-gold/10 text-gold border border-gold/30 max-w-[140px] truncate">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                    {{ auth('customer')->user()->username }}
+                </span>
+                <form method="POST" action="{{ route('user.logout') }}" class="inline">
+                    @csrf
+                    <button type="submit" class="btn-dark !py-2 !px-3.5 text-xs sm:text-sm">Keluar</button>
+                </form>
+            @else
+                <a href="{{ route('user.login') }}" class="btn-dark !py-2 !px-3.5 text-xs sm:text-sm inline-flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                    <span>Masuk / Daftar</span>
+                </a>
+            @endauth
 
             {{-- Mobile Menu Toggle --}}
             <button type="button" id="mobile-nav-toggle" aria-label="Buka Menu"
@@ -83,6 +104,16 @@
         <a href="{{ route('guest.home') }}#coming-soon" class="block px-3 py-2.5 rounded-lg text-secondarytext hover:text-gold hover:bg-elevated">Segera Tayang</a>
         <a href="{{ route('guest.home') }}#experiences" class="block px-3 py-2.5 rounded-lg text-secondarytext hover:text-gold hover:bg-elevated">Studio &amp; Pengalaman</a>
         <a href="{{ route('guest.index') }}" class="block px-3 py-2.5 rounded-lg font-semibold {{ request()->routeIs('guest.index') ? 'text-gold bg-gold/10' : 'text-gold hover:bg-elevated' }}">Cek Tiket &amp; Kursi</a>
+        @auth('customer')
+        <a href="{{ route('purchase.my') }}" class="block px-3 py-2.5 rounded-lg text-gold font-semibold hover:bg-elevated">Tiket Saya ({{ auth('customer')->user()->username }})</a>
+        <form method="POST" action="{{ route('user.logout') }}">
+            @csrf
+            <button type="submit" class="w-full text-left px-3 py-2.5 rounded-lg text-secondarytext hover:text-gold hover:bg-elevated">Keluar</button>
+        </form>
+        @else
+        <a href="{{ route('user.login') }}" class="block px-3 py-2.5 rounded-lg text-gold font-semibold hover:bg-elevated">Masuk / Daftar Pelanggan</a>
+        <a href="{{ route('login') }}" class="block px-3 py-2.5 rounded-lg text-secondarytext hover:text-gold hover:bg-elevated">Portal Login Petugas</a>
+        @endauth
     </div>
 </header>
 
@@ -125,6 +156,11 @@
                 <li><a href="{{ route('guest.home') }}#now-showing" class="hover:text-gold transition">Sedang Tayang (Now Playing)</a></li>
                 <li><a href="{{ route('guest.home') }}#coming-soon" class="hover:text-gold transition">Segera Tayang (Coming Soon)</a></li>
                 <li><a href="{{ route('guest.index') }}" class="hover:text-gold transition">Cek Tiket &amp; Peta Kursi</a></li>
+                @auth('customer')
+                <li><a href="{{ route('purchase.my') }}" class="hover:text-gold transition">Tiket Saya</a></li>
+                @else
+                <li><a href="{{ route('user.login') }}" class="hover:text-gold transition">Masuk / Daftar Pelanggan</a></li>
+                @endauth
                 <li><a href="{{ route('login') }}" class="hover:text-gold transition">Portal Login Petugas</a></li>
             </ul>
         </div>

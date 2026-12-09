@@ -35,10 +35,23 @@ class GuestController extends Controller
             ->orderBy('name')
             ->get();
 
+        /** @var array<int, int> $todayShowingIds ID film sedang tayang yang punya jadwal hari ini */
+        $todayShowingIds = $movies->where('status', 'now_showing')
+            ->filter(fn ($m) => $m->showtimes->contains(
+                fn ($s) => $s->showtime_date->isToday() && $s->status === 'scheduled'
+            ))
+            ->pluck('id')
+            ->all();
+
+        $nowShowing = $movies->where('status', 'now_showing')
+            ->sortBy(fn ($m) => sprintf('%d|%s', in_array($m->id, $todayShowingIds) ? 0 : 1, $m->title))
+            ->values();
+
         return view('guest.home', [
-            'nowShowing' => $movies->where('status', 'now_showing')->values(),
+            'nowShowing' => $nowShowing,
             'comingSoon' => $movies->where('status', 'coming_soon')->values(),
             'studios' => $studios,
+            'todayShowingIds' => $todayShowingIds,
         ]);
     }
 

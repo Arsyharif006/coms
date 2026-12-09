@@ -150,10 +150,13 @@
                                         $soldSeats = $s->details_count ?? 0;
                                         $available = max(0, $totalSeats - $soldSeats);
                                         $isFull = $totalSeats > 0 && $available === 0;
+                                        $canBuy = $movie->status === 'now_showing';
                                     @endphp
-                                    <div class="rounded-xl border p-3.5 transition {{ $isFull ? 'border-dangerx/30 bg-dangerx/5 opacity-75' : 'border-borderdark bg-elevated hover:border-gold/60' }}">
+                                    @if($canBuy)
+                                    <a href="{{ route('purchase.seats', $s) }}"
+                                       class="block rounded-xl border p-3.5 transition group {{ $isFull ? 'border-dangerx/30 bg-dangerx/5 opacity-75 pointer-events-none' : 'border-borderdark bg-elevated hover:border-gold hover:shadow-lg hover:shadow-gold/10' }}">
                                         <div class="flex items-center justify-between gap-1">
-                                            <span class="font-mono font-bold text-lg {{ $isFull ? 'text-dangerx' : 'text-primarytext' }}">
+                                            <span class="font-mono font-bold text-lg {{ $isFull ? 'text-dangerx' : 'text-primarytext group-hover:text-gold' }}">
                                                 {{ substr($s->start_time, 0, 5) }}
                                             </span>
                                             <span class="text-[10px] font-mono text-muted">
@@ -165,10 +168,26 @@
                                                 <span class="text-dangerx font-bold">PENUH</span>
                                             @else
                                                 <span class="text-successx font-semibold">{{ $available }} kursi</span>
+                                                <span class="text-gold font-bold group-hover:underline">Beli →</span>
                                             @endif
-                                            <span class="text-muted">Rp {{ number_format($s->ticket_price / 1000, 0) }}K</span>
+                                        </div>
+                                    </a>
+                                    @else
+                                    <div class="block rounded-xl border p-3.5 border-borderdark bg-elevated/50 opacity-70">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <span class="font-mono font-bold text-lg text-secondarytext">
+                                                {{ substr($s->start_time, 0, 5) }}
+                                            </span>
+                                            <span class="text-[10px] font-mono text-muted">
+                                                s/d {{ substr($s->end_time, 0, 5) }}
+                                            </span>
+                                        </div>
+                                        <div class="mt-2.5 pt-2 border-t border-borderdark/70 flex items-center justify-between text-[11px]">
+                                            <span class="text-warningx font-bold uppercase tracking-wide">Segera Tayang</span>
+                                            <span class="text-muted">Belum bisa dibeli</span>
                                         </div>
                                     </div>
+                                    @endif
                                 @endforeach
                             </div>
                         </div>
@@ -178,7 +197,7 @@
         </div>
 
         <div class="mt-6 lux-card p-4 bg-elevated/50 flex flex-wrap items-center justify-between gap-3 text-xs text-secondarytext">
-            <span>Pembelian tiket dilakukan di loket kasir bioskop. Sudah punya struk? Cek posisi kursi Anda di halaman Cek Tiket.</span>
+            <span>Pembelian online hanya untuk film <b class="text-gold">Sedang Tayang</b>: pilih jam tayang untuk memilih kursi &amp; membayar (QRIS, GoPay, DANA, atau Virtual Account bank). Login pelanggan diperlukan sebelum membeli.</span>
             <a href="{{ route('guest.index') }}" class="text-gold font-semibold hover:underline shrink-0">Cek Tiket &amp; Kursi →</a>
         </div>
     @else

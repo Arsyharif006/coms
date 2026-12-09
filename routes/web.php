@@ -1,23 +1,29 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AssetCategoryController;
+use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\GuestController;
+use App\Http\Controllers\CustomerAuthController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\MovieController;
-use App\Http\Controllers\StudioController;
-use App\Http\Controllers\SeatController;
 use App\Http\Controllers\DepartmentController;
-use App\Http\Controllers\PositionController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\GuestController;
+use App\Http\Controllers\InventoryCategoryController;
+use App\Http\Controllers\InventoryItemController;
+use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\MovieController;
+use App\Http\Controllers\PositionController;
+use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\SeatController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ShowtimeController;
+use App\Http\Controllers\StockTransactionController;
+use App\Http\Controllers\StudioController;
 use App\Http\Controllers\TicketingController;
 use App\Http\Controllers\TicketSaleController;
-use App\Http\Controllers\MaintenanceController;
-use App\Http\Controllers\ReportsController;
-use App\Http\Controllers\SettingsController;
-use App\Http\Controllers\{AssetCategoryController, AssetController, InventoryCategoryController, InventoryItemController, StockTransactionController};
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
 
 // =========================================================
 // HALAMAN PUBLIK - tanpa login (daftar film + cek tiket)
@@ -28,6 +34,26 @@ Route::get('/cek-tiket', [GuestController::class, 'index'])->name('guest.index')
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+
+// =========================================================
+// PANEL PELANGGAN - login/register terpisah dari panel petugas.
+// Dipakai untuk beli tiket online + pembayaran sandbox.
+// =========================================================
+Route::get('/masuk', [CustomerAuthController::class, 'showLogin'])->name('user.login');
+Route::post('/masuk', [CustomerAuthController::class, 'login'])->name('user.login.post');
+Route::get('/daftar', [CustomerAuthController::class, 'showRegister'])->name('user.register');
+Route::post('/daftar', [CustomerAuthController::class, 'register'])->name('user.register.post');
+
+Route::middleware(['auth.customer'])->group(function () {
+    Route::post('/keluar', [CustomerAuthController::class, 'logout'])->name('user.logout');
+    Route::get('/tiket-saya', [PurchaseController::class, 'myTickets'])->name('purchase.my');
+    Route::get('/beli/{showtime}', [PurchaseController::class, 'seats'])->name('purchase.seats');
+    Route::post('/beli/{showtime}', [PurchaseController::class, 'checkout'])->name('purchase.checkout');
+    Route::get('/pembayaran/{payment}', [PurchaseController::class, 'payment'])->name('purchase.payment');
+    Route::post('/pembayaran/{payment}/metode', [PurchaseController::class, 'selectMethod'])->name('purchase.method');
+    Route::post('/pembayaran/{payment}/konfirmasi-sandbox', [PurchaseController::class, 'confirmSandbox'])->name('purchase.sandbox');
+    Route::get('/tiket/{sale}', [PurchaseController::class, 'success'])->name('purchase.success');
+});
 
 Route::middleware(['auth'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
