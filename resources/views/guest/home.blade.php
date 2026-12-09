@@ -109,7 +109,7 @@
         {{-- Hero Switcher Dots / Thumbnails --}}
         @if($heroMovies->count() > 1)
         <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-10 relative z-10 -mt-6">
-            <div class="flex items-center gap-2.5 overflow-x-auto pb-1">
+            <div class="flex items-center gap-2.5 overflow-x-auto pb-1 hide-scrollbar">
                 <span class="text-[11px] uppercase tracking-widest text-muted mr-1 shrink-0">Sorotan:</span>
                 @foreach($heroMovies as $idx => $hero)
                 <button type="button"
@@ -164,7 +164,7 @@
 
         {{-- Genre Pills --}}
         @if($allGenres->count())
-        <div class="flex items-center gap-2 overflow-x-auto pt-3.5 mt-3.5 border-t border-borderdark/70 pb-0.5">
+        <div class="flex items-center gap-2 overflow-x-auto pt-3.5 mt-3.5 border-t border-borderdark/70 pb-0.5 hide-scrollbar">
             <span class="text-[11px] uppercase tracking-wider text-muted shrink-0">Genre:</span>
             <button type="button" class="genre-pill px-3 py-1 rounded-full text-xs font-semibold bg-gold text-black transition shrink-0" data-genre="all">Semua</button>
             @foreach($allGenres as $genre)
@@ -197,7 +197,7 @@
             </span>
         </div>
 
-        <div id="now-showing-carousel" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory py-3 -mx-4 pl-5 pr-4 sm:mx-0 sm:px-0 sm:py-0 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-5 lg:gap-6 hide-scrollbar">
+        <div id="now-showing-carousel" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory py-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:py-0 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-5 lg:gap-6 hide-scrollbar">
             @foreach($nowShowing as $m)
             @php
                 $studioTypes = $m->showtimes->pluck('studio.studio_type')->filter()->unique()->values();
@@ -214,18 +214,13 @@
                     <div class="absolute inset-0 bg-gradient-to-t from-[#17171B] via-transparent to-black/30"></div>
 
                     {{-- Top Badges --}}
-                    <div class="absolute top-3 left-3 right-3 flex justify-between items-start gap-2">
-                        @if($m->age_rating)
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-black/80 text-primarytext border border-white/15 backdrop-blur-sm">
-                            {{ $m->age_rating }}
-                        </span>
-                        @endif
+                    <div class="absolute top-2.5 left-2.5 right-2.5 sm:top-3 sm:left-3 sm:right-3 flex justify-end items-start gap-2">
                         @if($isToday)
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-successx text-black shadow animate-pulse">
+                        <span class="text-[8px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded bg-successx text-black shadow animate-pulse">
                             TAYANG HARI INI
                         </span>
                         @else
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-gold text-black shadow">
+                        <span class="text-[8px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded bg-gold text-black shadow">
                             NOW SHOWING
                         </span>
                         @endif
@@ -233,13 +228,20 @@
 
                     {{-- Bottom Studio Format Badges --}}
                     @if($studioTypes->count())
-                    <div class="absolute bottom-3 left-3 flex flex-wrap gap-1">
+                    <div class="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 flex flex-wrap gap-1 max-w-[70%]">
                         @foreach($studioTypes as $stType)
-                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-black/80 text-gold border border-gold/40 backdrop-blur-sm">
+                        <span class="text-[9px] sm:text-[10px] font-bold uppercase px-1.5 sm:px-2 py-0.5 rounded bg-black/80 text-gold border border-gold/40 backdrop-blur-sm">
                             {{ $stType }}
                         </span>
                         @endforeach
                     </div>
+                    @endif
+
+                    {{-- Bottom-Right Age Rating (di atas judul sebelah kanan) --}}
+                    @if($m->age_rating)
+                    <span class="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded bg-black/85 text-primarytext border border-white/20 backdrop-blur-sm">
+                        {{ $m->age_rating }}
+                    </span>
                     @endif
                 </div>
 
@@ -303,16 +305,16 @@
                     <img src="{{ $m->poster_url }}" alt="{{ $m->title }}"
                          class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition duration-500" loading="lazy">
                     <div class="absolute inset-0 bg-gradient-to-t from-[#17171B] via-transparent to-black/30"></div>
-                    <div class="absolute top-3 left-3 right-3 flex justify-between items-start gap-2">
-                        @if($m->age_rating)
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-black/80 text-primarytext border border-white/15">
-                            {{ $m->age_rating }}
-                        </span>
-                        @endif
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-secondary/95 text-gold border border-gold/40">
+                    <div class="absolute top-2.5 left-2.5 right-2.5 sm:top-3 sm:left-3 sm:right-3 flex justify-end items-start gap-2">
+                        <span class="text-[8px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded bg-secondary/95 text-gold border border-gold/40">
                             COMING SOON
                         </span>
                     </div>
+                    @if($m->age_rating)
+                    <span class="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded bg-black/85 text-primarytext border border-white/20 backdrop-blur-sm">
+                        {{ $m->age_rating }}
+                    </span>
+                    @endif
                 </div>
                 <div class="p-2.5 sm:p-4 flex-1 flex flex-col justify-between">
                     <div>
@@ -518,15 +520,52 @@
         });
     });
 
-    // Mobile Coverflow Carousel untuk Sedang Tayang (card tengah menonjol di depan, kiri & kanan di belakang)
+    // Mobile Coverflow Carousel untuk Sedang Tayang (default tengah menonjol + kiri kanan, looping kanan-kiri)
     (function () {
         const carousel = document.getElementById('now-showing-carousel');
-        const cards = Array.from(document.querySelectorAll('.now-showing-card'));
-        if (!carousel || !cards.length) return;
+        if (!carousel) return;
+
+        const originalCards = Array.from(carousel.querySelectorAll('.now-showing-card'));
+        if (!originalCards.length) return;
+
+        const canLoop = originalCards.length >= 2;
+        const beforeClones = [];
+        const afterClones = [];
+
+        if (canLoop) {
+            const beforeFrag = document.createDocumentFragment();
+            const afterFrag = document.createDocumentFragment();
+
+            originalCards.forEach((card) => {
+                const bClone = card.cloneNode(true);
+                bClone.dataset.carouselClone = '1';
+                bClone.classList.add('sm:hidden');
+                beforeClones.push(bClone);
+                beforeFrag.appendChild(bClone);
+
+                const aClone = card.cloneNode(true);
+                aClone.dataset.carouselClone = '1';
+                aClone.classList.add('sm:hidden');
+                afterClones.push(aClone);
+                afterFrag.appendChild(aClone);
+            });
+
+            carousel.insertBefore(beforeFrag, originalCards[0]);
+            carousel.appendChild(afterFrag);
+        }
+
+        let isFiltering = false;
+        let isAdjusting = false;
+        let settleTimer = null;
+
+        function getAllCards() {
+            return Array.from(carousel.querySelectorAll('.now-showing-card'));
+        }
 
         function updateCoverflow() {
+            const allCards = getAllCards();
             if (window.innerWidth >= 640) {
-                cards.forEach((c) => {
+                allCards.forEach((c) => {
                     c.style.transform = '';
                     c.style.opacity = '';
                     c.style.zIndex = '';
@@ -534,10 +573,11 @@
                 return;
             }
             const centerX = carousel.scrollLeft + carousel.clientWidth / 2;
-            cards.forEach((c) => {
+            allCards.forEach((c) => {
+                if (c.classList.contains('hidden')) return;
                 const cCenter = c.offsetLeft + c.offsetWidth / 2;
                 const distRatio = Math.min(1, Math.abs(centerX - cCenter) / (c.offsetWidth * 0.95));
-                const scale = 1.05 - distRatio * 0.17;
+                const scale = 1.06 - distRatio * 0.18;
                 const opacity = 1 - distRatio * 0.38;
                 c.style.transform = `scale(${scale.toFixed(3)})`;
                 c.style.opacity = opacity.toFixed(2);
@@ -545,9 +585,78 @@
             });
         }
 
-        carousel.addEventListener('scroll', () => requestAnimationFrame(updateCoverflow), { passive: true });
-        window.addEventListener('resize', updateCoverflow);
-        updateCoverflow();
+        function jumpScroll(delta) {
+            isAdjusting = true;
+            carousel.style.scrollSnapType = 'none';
+            carousel.scrollLeft += delta;
+            void carousel.offsetWidth;
+            carousel.style.scrollSnapType = '';
+            updateCoverflow();
+            requestAnimationFrame(() => { isAdjusting = false; });
+        }
+
+        function wrapIfNeeded(forceStrict) {
+            if (!canLoop || isFiltering || isAdjusting || window.innerWidth >= 640) return;
+            const firstOrig = originalCards[0];
+            const firstAfter = afterClones[0];
+            const setWidth = firstAfter.offsetLeft - firstOrig.offsetLeft;
+            if (setWidth <= 0) return;
+
+            const centerX = carousel.scrollLeft + carousel.clientWidth / 2;
+            const minZone = forceStrict ? firstOrig.offsetLeft : firstOrig.offsetLeft - setWidth * 0.45;
+            const maxZone = forceStrict ? firstAfter.offsetLeft : firstAfter.offsetLeft + setWidth * 0.45;
+
+            if (centerX < minZone) {
+                jumpScroll(setWidth);
+            } else if (centerX >= maxZone) {
+                jumpScroll(-setWidth);
+            }
+        }
+
+        function centerDefaultCard() {
+            if (window.innerWidth >= 640 || isFiltering) return;
+            const target = originalCards[0];
+            if (!target) return;
+            isAdjusting = true;
+            carousel.style.scrollSnapType = 'none';
+            carousel.scrollLeft = Math.max(0, target.offsetLeft + target.offsetWidth / 2 - carousel.clientWidth / 2);
+            void carousel.offsetWidth;
+            carousel.style.scrollSnapType = '';
+            updateCoverflow();
+            requestAnimationFrame(() => { isAdjusting = false; });
+        }
+
+        carousel.addEventListener('scroll', () => {
+            if (isAdjusting) return;
+            requestAnimationFrame(() => {
+                wrapIfNeeded(false);
+                updateCoverflow();
+            });
+            clearTimeout(settleTimer);
+            settleTimer = setTimeout(() => wrapIfNeeded(true), 120);
+        }, { passive: true });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth < 640 && !isFiltering && canLoop) {
+                centerDefaultCard();
+            } else {
+                updateCoverflow();
+            }
+        });
+
+        window.syncNowShowingCarouselFilter = function (filtering) {
+            isFiltering = filtering;
+            beforeClones.forEach((c) => c.classList.toggle('hidden', filtering));
+            afterClones.forEach((c) => c.classList.toggle('hidden', filtering));
+            if (filtering) {
+                carousel.scrollLeft = 0;
+                updateCoverflow();
+            } else {
+                centerDefaultCard();
+            }
+        };
+
+        centerDefaultCard();
     })();
 
     // Fetch wide landscape backdrop dari TMDB untuk background Sorotan Hero (versi panjang)
@@ -575,7 +684,7 @@
     // Live movie search & genre filter
     const searchInput = document.getElementById('movie-search-input');
     const genrePills = document.querySelectorAll('.genre-pill');
-    const movieCards = document.querySelectorAll('.movie-card');
+    const movieCards = document.querySelectorAll('.movie-card:not([data-carousel-clone])');
     const noMatchEl = document.getElementById('no-movie-match');
     const comingSoonCards = Array.from(document.querySelectorAll('.coming-soon-card'));
     const comingSoonMoreWrap = document.getElementById('coming-soon-more-wrap');
@@ -628,6 +737,8 @@
         if (noMatchEl && movieCards.length > 0) {
             noMatchEl.classList.toggle('hidden', visibleCount > 0);
         }
+
+        window.syncNowShowingCarouselFilter?.(isFiltering);
     }
 
     searchInput?.addEventListener('input', filterMovies);

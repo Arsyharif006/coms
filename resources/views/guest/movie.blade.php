@@ -94,32 +94,54 @@
     </div>
 
     @if($showtimes->count())
-        {{-- Date Selector Tabs --}}
-        <div class="flex gap-2.5 overflow-x-auto pb-3">
+        @php
+            $hasTodayShowtime = $showtimes->keys()->contains(fn ($d) => \Carbon\Carbon::parse($d)->isToday());
+        @endphp
+
+        {{-- Date Selector Tabs (hanya tanggal hari ini yang aktif, tanggal lain di-disable sampai harinya tiba) --}}
+        <div class="flex gap-2.5 overflow-x-auto pb-3 hide-scrollbar">
             @foreach($showtimes as $date => $slots)
                 @php
                     $carbonDate = \Carbon\Carbon::parse($date);
                     $isToday = $carbonDate->isToday();
+                    $isSelectable = $isToday;
                 @endphp
                 <button type="button"
-                        class="date-tab shrink-0 px-4 py-3 rounded-xl border text-left transition min-w-[115px] {{ $loop->first ? 'bg-gold text-black border-gold shadow-lg shadow-gold/15' : 'bg-card border-borderdark text-secondarytext hover:border-gold/50 hover:text-primarytext' }}"
+                        @if(!$isSelectable) disabled aria-disabled="true" title="Pembelian hanya dibuka pada tanggal {{ $carbonDate->translatedFormat('d M Y') }}" @endif
+                        class="date-tab shrink-0 px-4 py-3 rounded-xl border text-left transition min-w-[125px] {{ $isSelectable ? 'bg-gold text-black border-gold shadow-lg shadow-gold/15' : 'bg-card/50 border-borderdark/60 text-muted opacity-50 cursor-not-allowed' }}"
                         data-date="{{ $date }}">
-                    <p class="text-[10px] uppercase tracking-wider font-bold {{ $loop->first ? 'text-black/75' : 'text-gold' }}">
-                        {{ $isToday ? 'Hari Ini' : $carbonDate->translatedFormat('l') }}
+                    <p class="text-[10px] uppercase tracking-wider font-bold flex items-center justify-between gap-1.5 {{ $isSelectable ? 'text-black/75' : 'text-muted' }}">
+                        <span>{{ $isToday ? 'Hari Ini' : $carbonDate->translatedFormat('l') }}</span>
+                        @if(!$isSelectable)
+                        <span aria-hidden="true">🔒</span>
+                        @endif
                     </p>
                     <p class="text-sm font-bold mt-0.5">{{ $carbonDate->translatedFormat('d M Y') }}</p>
-                    <p class="text-[10px] mt-0.5 {{ $loop->first ? 'text-black/75' : 'text-muted' }}">{{ $slots->count() }} jadwal</p>
+                    <p class="text-[10px] mt-0.5 {{ $isSelectable ? 'text-black/75' : 'text-muted' }}">
+                        {{ $isSelectable ? $slots->count() . ' jadwal' : 'Buka ' . $carbonDate->translatedFormat('d M') }}
+                    </p>
                 </button>
             @endforeach
         </div>
+
+        @if(!$hasTodayShowtime)
+        <div class="mt-4 lux-card p-6 border-gold/30 bg-elevated/60 text-center">
+            <p class="text-sm font-semibold text-gold">Belum ada jadwal tayang untuk hari ini ({{ now()->translatedFormat('d M Y') }}).</p>
+            <p class="text-xs text-secondarytext mt-1.5">
+                Menu tanggal dan pembelian tiket hanya terbuka ketika tanggal jadwal sudah sesuai dengan hari ini. Silakan kembali besok atau pada tanggal tayang yang tertera di atas.
+            </p>
+        </div>
+        @endif
 
         {{-- Showtimes per Date Panel --}}
         <div class="mt-4 space-y-5">
             @foreach($showtimes as $date => $slots)
                 @php
+                    $carbonPanelDate = \Carbon\Carbon::parse($date);
+                    $isTodayPanel = $carbonPanelDate->isToday();
                     $byStudio = $slots->groupBy('studio_id');
                 @endphp
-                <div class="date-panel space-y-4 {{ $loop->first ? '' : 'hidden' }}" data-date-panel="{{ $date }}">
+                <div class="date-panel space-y-4 {{ $isTodayPanel ? '' : 'hidden' }}" data-date-panel="{{ $date }}">
                     @foreach($byStudio as $studioId => $studioSlots)
                         @php
                             $studio = $studioSlots->first()->studio;
@@ -150,7 +172,7 @@
                                         $soldSeats = $s->details_count ?? 0;
                                         $available = max(0, $totalSeats - $soldSeats);
                                         $isFull = $totalSeats > 0 && $available === 0;
-                                        $canBuy = $movie->status === 'now_showing';
+                                        $canBuy = $movie->status === 'now_showing' && $s->showtime_date->isToday() && !$s->isExpired();
                                     @endphp
                                     @if($canBuy)
                                     <a href="{{ route('purchase.seats', $s) }}"
@@ -197,7 +219,7 @@
         </div>
 
         <div class="mt-6 lux-card p-4 bg-elevated/50 flex flex-wrap items-center justify-between gap-3 text-xs text-secondarytext">
-            <span>Pembelian online hanya untuk film <b class="text-gold">Sedang Tayang</b>: pilih jam tayang untuk memilih kursi &amp; membayar (QRIS, GoPay, DANA, atau Virtual Account bank). Login pelanggan diperlukan sebelum membeli.</span>
+            <span>Pembelian online hanya tersedia untuk film <b class="text-gold">Sedang Tayang</b> pada jadwal <b class="text-gold">hari ini</b> (tanggal &amp; jam masih tersedia). Menu tanggal lain dinonaktifkan hingga tanggal tayangnya tiba.</span>
             <a href="{{ route('guest.index') }}" class="text-gold font-semibold hover:underline shrink-0">Cek Tiket &amp; Kursi →</a>
         </div>
     @else
@@ -223,6 +245,7 @@
 
     dateTabs.forEach(tab => {
         tab.addEventListener('click', () => {
+            if (tab.disabled) return;
             const selectedDate = tab.dataset.date;
 
             datePanels.forEach(panel => {

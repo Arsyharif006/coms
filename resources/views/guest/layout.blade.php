@@ -79,13 +79,6 @@
                     @csrf
                     <button type="submit" class="btn-dark !py-2 !px-3.5 text-xs sm:text-sm">Keluar</button>
                 </form>
-            @else
-                <a href="{{ route('user.login') }}" class="btn-dark !py-2 !px-3.5 text-xs sm:text-sm inline-flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                    </svg>
-                    <span>Masuk / Daftar</span>
-                </a>
             @endauth
 
             {{-- Mobile Menu Toggle --}}
@@ -111,7 +104,6 @@
             <button type="submit" class="w-full text-left px-3 py-2.5 rounded-lg text-secondarytext hover:text-gold hover:bg-elevated">Keluar</button>
         </form>
         @else
-        <a href="{{ route('user.login') }}" class="block px-3 py-2.5 rounded-lg text-gold font-semibold hover:bg-elevated">Masuk / Daftar Pelanggan</a>
         <a href="{{ route('login') }}" class="block px-3 py-2.5 rounded-lg text-secondarytext hover:text-gold hover:bg-elevated">Portal Login Petugas</a>
         @endauth
     </div>
