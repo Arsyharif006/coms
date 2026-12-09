@@ -176,134 +176,115 @@ export function initCinema3D(container, config) {
     handPopcornGroup.visible = false;
     camera.add(handPopcornGroup);
 
-    // First-person Minuman Dingin di tangan KANAN pemain
     const handDrinkGroup = new THREE.Group();
-    const cupBody = new THREE.Mesh(
+    const drinkCup = new THREE.Mesh(
         new THREE.CylinderGeometry(0.068, 0.05, 0.21, 16),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.2 })
     );
-    handDrinkGroup.add(cupBody);
-    const cupBand = new THREE.Mesh(
+    handDrinkGroup.add(drinkCup);
+    const drinkBand = new THREE.Mesh(
         new THREE.CylinderGeometry(0.064, 0.058, 0.045, 16),
         new THREE.MeshStandardMaterial({ color: 0xd4af65, metalness: 0.65, roughness: 0.25 })
     );
-    cupBand.position.y = 0.02;
-    handDrinkGroup.add(cupBand);
-    const cupLid = new THREE.Mesh(
+    drinkBand.position.y = 0.02;
+    handDrinkGroup.add(drinkBand);
+    const drinkLid = new THREE.Mesh(
         new THREE.CylinderGeometry(0.072, 0.072, 0.018, 16),
         new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
     );
-    cupLid.position.y = 0.11;
-    handDrinkGroup.add(cupLid);
-    const cupStraw = new THREE.Mesh(
+    drinkLid.position.y = 0.11;
+    handDrinkGroup.add(drinkLid);
+    const drinkStraw = new THREE.Mesh(
         new THREE.CylinderGeometry(0.006, 0.006, 0.14, 8),
         new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 })
     );
-    cupStraw.position.set(0.015, 0.17, 0);
-    cupStraw.rotation.z = -0.15;
-    handDrinkGroup.add(cupStraw);
+    drinkStraw.position.set(0.015, 0.17, 0);
+    drinkStraw.rotation.z = -0.15;
+    handDrinkGroup.add(drinkStraw);
     handDrinkGroup.position.set(0.31, -0.78, -0.52);
     handDrinkGroup.rotation.set(0.14, -0.25, 0.12);
     handDrinkGroup.visible = false;
     camera.add(handDrinkGroup);
 
-    // First-person HP sedang di-cas (muncul hanya saat duduk & colok kabel)
     const handPhoneChargeGroup = new THREE.Group();
     const phoneBody = new THREE.Mesh(
-        new THREE.BoxGeometry(0.085, 0.165, 0.012),
-        new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.7, roughness: 0.25 })
+        new THREE.BoxGeometry(0.16, 0.27, 0.025),
+        new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.5, roughness: 0.25 })
     );
     handPhoneChargeGroup.add(phoneBody);
     const phoneScreen = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.075, 0.148),
-        new THREE.MeshBasicMaterial({ color: 0x0f172a })
+        new THREE.PlaneGeometry(0.135, 0.235),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
     );
-    phoneScreen.position.z = 0.007;
+    phoneScreen.position.z = 0.014;
     handPhoneChargeGroup.add(phoneScreen);
-    const phoneChargeIcon = new THREE.Mesh(
-        new THREE.BoxGeometry(0.032, 0.016, 0.002),
-        new THREE.MeshBasicMaterial({ color: 0x3faf83 })
-    );
-    phoneChargeIcon.position.set(0, 0.01, 0.008);
-    handPhoneChargeGroup.add(phoneChargeIcon);
-    const phonePlug = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.006, 0.006, 0.025, 8),
-        new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.3 })
-    );
-    phonePlug.position.set(0, -0.095, 0);
-    handPhoneChargeGroup.add(phonePlug);
-    handPhoneChargeGroup.position.set(0.0, -0.28, -0.42);
+    handPhoneChargeGroup.position.set(0, -0.28, -0.42);
     handPhoneChargeGroup.rotation.set(-0.42, 0.08, 0);
     handPhoneChargeGroup.visible = false;
     camera.add(handPhoneChargeGroup);
 
-    // Helper: Model 3D Merchandise COMS XXI (dipakai di booth & Backpack 3D Inspector)
     function buildMerch3DMesh(key) {
-        const g = new THREE.Group();
-        const mGold = new THREE.MeshStandardMaterial({ color: 0xd4af65, metalness: 0.75, roughness: 0.25 });
-        const mDark = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.65 });
-        const mCrimson = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.6 });
+        const group = new THREE.Group();
+        const gold = new THREE.MeshStandardMaterial({ color: 0xd4af65, metalness: 0.75, roughness: 0.25 });
+        const dark = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.65 });
+        const crimson = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.6 });
 
         if (key === 'shirt') {
-            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.66, 0.16), mDark);
-            g.add(torso);
-            const sleeveL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.15), mDark);
-            sleeveL.position.set(-0.34, 0.19, 0);
-            sleeveL.rotation.z = 0.32;
-            g.add(sleeveL);
-            const sleeveR = sleeveL.clone();
-            sleeveR.position.x = 0.34;
-            sleeveR.rotation.z = -0.32;
-            g.add(sleeveR);
-            const collar = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 8, 16), mGold);
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.66, 0.16), dark);
+            group.add(torso);
+            [-1, 1].forEach((side) => {
+                const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.15), dark);
+                sleeve.position.set(side * 0.34, 0.19, 0);
+                sleeve.rotation.z = -side * 0.32;
+                group.add(sleeve);
+            });
+            const collar = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 8, 16), gold);
             collar.rotation.x = Math.PI / 2;
             collar.position.y = 0.33;
-            g.add(collar);
-            const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.015), mGold);
+            group.add(collar);
+            const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.015), gold);
             emblem.position.set(0, 0.08, 0.085);
-            g.add(emblem);
+            group.add(emblem);
         } else if (key === 'bracelet') {
-            const band = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 14, 28), mDark);
+            const band = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 14, 28), dark);
             band.rotation.x = Math.PI / 3;
-            g.add(band);
-            for (let i = 0; i < 6; i++) {
-                const ang = (i / 6) * Math.PI * 2;
-                const bead = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), mGold);
-                bead.position.set(Math.cos(ang) * 0.22, Math.sin(ang) * 0.22 * Math.cos(Math.PI / 3), Math.sin(ang) * 0.22 * Math.sin(Math.PI / 3));
-                g.add(bead);
+            group.add(band);
+            for (let index = 0; index < 6; index++) {
+                const angle = (index / 6) * Math.PI * 2;
+                const bead = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), gold);
+                bead.position.set(
+                    Math.cos(angle) * 0.22,
+                    Math.sin(angle) * 0.22 * Math.cos(Math.PI / 3),
+                    Math.sin(angle) * 0.22 * Math.sin(Math.PI / 3)
+                );
+                group.add(bead);
             }
-            const charm = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), mGold);
+            const charm = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), gold);
             charm.position.set(0, -0.18, 0.2);
-            g.add(charm);
+            group.add(charm);
         } else if (key === 'cap') {
-            const dome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), mCrimson);
+            const dome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), crimson);
             dome.position.y = -0.02;
-            g.add(dome);
-            const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.025, 18, 1, false, -Math.PI * 0.35, Math.PI * 0.7), mDark);
+            group.add(dome);
+            const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.025, 18, 1, false, -Math.PI * 0.35, Math.PI * 0.7), dark);
             visor.position.set(0, -0.02, 0.12);
-            g.add(visor);
-            const topBtn = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), mGold);
-            topBtn.position.y = 0.22;
-            g.add(topBtn);
-            const badge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.02), mGold);
+            group.add(visor);
+            const badge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.02), gold);
             badge.position.set(0, 0.08, 0.22);
-            g.add(badge);
+            group.add(badge);
         } else {
-            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.02, 10, 22), mGold);
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.02, 10, 22), gold);
             ring.position.y = 0.22;
-            g.add(ring);
-            const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.12, 8), mGold);
+            group.add(ring);
+            const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.12, 8), gold);
             chain.position.y = 0.08;
-            g.add(chain);
-            const clapper = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.045), mDark);
-            clapper.position.y = -0.08;
-            g.add(clapper);
-            const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.055, 0.05), mGold);
-            topBar.position.set(0, 0.04, 0);
-            topBar.rotation.z = 0.15;
-            g.add(topBar);
+            group.add(chain);
+            const charm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.045), dark);
+            charm.position.y = -0.08;
+            group.add(charm);
         }
-        return g;
+
+        return group;
     }
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -436,13 +417,12 @@ export function initCinema3D(container, config) {
     });
 
     const sittableSpots = [];
-    const chargeOutlets = [];
     const npcSitPositions = [];
 
-    function toWorldOffset(cx, cz, rotY, lx, lz) {
+    function toWorldOffset(cx, cz, rotY, localX, localZ) {
         return {
-            x: cx + lx * Math.cos(rotY) + lz * Math.sin(rotY),
-            z: cz - lx * Math.sin(rotY) + lz * Math.cos(rotY),
+            x: cx + localX * Math.cos(rotY) + localZ * Math.sin(rotY),
+            z: cz - localX * Math.sin(rotY) + localZ * Math.cos(rotY),
         };
     }
 
@@ -480,32 +460,30 @@ export function initCinema3D(container, config) {
         tableLeg.position.set(0, 0.22, 1.05);
         grp.add(tableLeg);
 
-        // Tiang colokan cas HP kecil di samping sofa
-        const outletPost = new THREE.Group();
-        outletPost.position.set(1.56, 0, -0.15);
-        const postStick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.55, 8), darkWoodMat);
-        postStick.position.y = 0.275;
-        outletPost.add(postStick);
-        const postBox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.06), new THREE.MeshStandardMaterial({ color: 0xe5e5e5, roughness: 0.35 }));
-        postBox.position.y = 0.55;
-        outletPost.add(postBox);
-        const postLed = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), new THREE.MeshBasicMaterial({ color: 0x3faf83 }));
-        postLed.position.set(0, 0.59, 0.035);
-        outletPost.add(postLed);
-        grp.add(outletPost);
+        const outlet = new THREE.Group();
+        outlet.position.set(1.56, 0.55, -0.15);
+        const outletPlate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.04), new THREE.MeshStandardMaterial({ color: 0xe5e7eb }));
+        outlet.add(outletPlate);
+        const outletLed = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), new THREE.MeshBasicMaterial({ color: 0x3faf83 }));
+        outletLed.position.set(0, 0.045, 0.03);
+        outlet.add(outletLed);
+        outlet.traverse((child) => { child.userData.chargeOutlet = true; });
+        grp.add(outlet);
 
-        const outletWorld = toWorldOffset(cx, cz, rotY, 1.56, -0.12);
-        const outletPos = new THREE.Vector3(outletWorld.x, 0.55, outletWorld.z);
-        const seatYaw = rotY + Math.PI;
-        const slots = [-0.68, 0.68].map((lx) => {
-            const wp = toWorldOffset(cx, cz, rotY, lx, 0.08);
-            return { x: wp.x, z: wp.z, y: 1.18, yaw: seatYaw, outletPos };
+        const slots = [-0.68, 0.68].map((localX) => {
+            const world = toWorldOffset(cx, cz, rotY, localX, 0.08);
+            const outlet = toWorldOffset(cx, cz, rotY, 1.56, -0.12);
+            return {
+                x: world.x,
+                z: world.z,
+                y: 1.18,
+                yaw: rotY + Math.PI,
+                outletPos: new THREE.Vector3(outlet.x, 0.55, outlet.z),
+            };
         });
-        const spot = { x: cx, z: cz, label: 'Sofa Lobby', slots, outletPos };
+        const spot = { x: cx, z: cz, label: 'Sofa Lobby', slots };
         sittableSpots.push(spot);
-        chargeOutlets.push({ pos: outletPos, spot });
-        grp.traverse((ch) => { ch.userData.sittableSpot = spot; });
-        outletPost.traverse((ch) => { ch.userData.chargeOutlet = outletPos; });
+        grp.traverse((child) => { child.userData.sittableSpot = spot; });
 
         scene.add(grp);
         // Collider for sofa + table
@@ -560,19 +538,22 @@ export function initCinema3D(container, config) {
         outletGroup.add(ledDot);
 
         grp.add(outletGroup);
+        outletGroup.traverse((child) => { child.userData.chargeOutlet = true; });
 
-        const outletWorld = toWorldOffset(cx, cz, rotY, 1.28, -0.3);
-        const outletPos = new THREE.Vector3(outletWorld.x, 0.45, outletWorld.z);
-        const seatYaw = rotY + Math.PI;
-        const slots = [-0.55, 0.55].map((lx) => {
-            const wp = toWorldOffset(cx, cz, rotY, lx, 0.08);
-            return { x: wp.x, z: wp.z, y: 1.15, yaw: seatYaw, outletPos };
+        const slots = [-0.55, 0.55].map((localX) => {
+            const world = toWorldOffset(cx, cz, rotY, localX, 0.08);
+            const outlet = toWorldOffset(cx, cz, rotY, 1.28, -0.3);
+            return {
+                x: world.x,
+                z: world.z,
+                y: 1.15,
+                yaw: rotY + Math.PI,
+                outletPos: new THREE.Vector3(outlet.x, 0.45, outlet.z),
+            };
         });
-        const spot = { x: cx, z: cz, label: 'Bangku Koridor', slots, outletPos };
+        const spot = { x: cx, z: cz, label: 'Bangku Koridor', slots };
         sittableSpots.push(spot);
-        chargeOutlets.push({ pos: outletPos, spot });
-        grp.traverse((ch) => { ch.userData.sittableSpot = spot; });
-        outletGroup.traverse((ch) => { ch.userData.chargeOutlet = outletPos; });
+        grp.traverse((child) => { child.userData.sittableSpot = spot; });
 
         scene.add(grp);
         addCollider(cx, cz, rotY === 0 || Math.abs(rotY) === Math.PI ? 2.3 : 0.85, rotY === 0 || Math.abs(rotY) === Math.PI ? 0.85 : 2.3);
@@ -862,43 +843,34 @@ export function initCinema3D(container, config) {
     scene.add(cafeGroup);
     addCollider(-11.6, 16.9, 1.6, 4.8);
 
-    // =========================================================
-    // BOOTH MOVIE MERCH (Di sebelah Loket Tiket: Baju, Gelang, Topi, Ganci)
-    // =========================================================
     const merchGroup = new THREE.Group();
     merchGroup.position.set(-6.8, 0, 9.3);
-
-    const merchBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.05, 1.05), darkWoodMat);
-    merchBase.position.set(0, 0.525, 0);
-    merchGroup.add(merchBase);
-
+    const merchCounter = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.05, 1.05), darkWoodMat);
+    merchCounter.position.y = 0.525;
+    merchGroup.add(merchCounter);
     const merchTop = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.08, 1.16), goldMat);
-    merchTop.position.set(0, 1.09, 0);
+    merchTop.position.y = 1.09;
     merchGroup.add(merchTop);
-
-    const merchCase = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.62, 0.92), glassMat);
-    merchCase.position.set(0, 1.44, 0);
-    merchGroup.add(merchCase);
-
-    const merchSignTex = createTextTexture(['MOVIE MERCH', 'BAJU • GELANG • TOPI • GANCI'], {
+    const merchGlass = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.62, 0.92), glassMat);
+    merchGlass.position.y = 1.44;
+    merchGroup.add(merchGlass);
+    const merchSignTexture = createTextTexture(['MOVIE MERCH', 'BAJU • GELANG • TOPI • GANCI'], {
         width: 440, height: 150, bg: '#160d10', border: '#D4AF65', titleColor: '#FFD770', subColor: '#F5F3EF', fontSizeTitle: 30, fontSizeSub: 18,
     });
-    const merchSign = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.72, 0.14), new THREE.MeshBasicMaterial({ map: merchSignTex }));
+    const merchSign = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.72, 0.14), new THREE.MeshBasicMaterial({ map: merchSignTexture }));
     merchSign.position.set(0, 2.55, 0);
     merchGroup.add(merchSign);
-
-    [[-0.95, 'shirt'], [-0.32, 'bracelet'], [0.32, 'cap'], [0.95, 'keychain']].forEach(([mx, mKey]) => {
-        const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.08, 12), goldMat);
-        ped.position.set(mx, 1.17, 0);
-        merchGroup.add(ped);
-        const itemMesh = buildMerch3DMesh(mKey);
-        itemMesh.scale.setScalar(0.55);
-        itemMesh.position.set(mx, 1.42, 0);
-        merchGroup.add(itemMesh);
+    [[-0.95, 'shirt'], [-0.32, 'bracelet'], [0.32, 'cap'], [0.95, 'keychain']].forEach(([x, key]) => {
+        const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.08, 12), goldMat);
+        pedestal.position.set(x, 1.17, 0);
+        merchGroup.add(pedestal);
+        const item = buildMerch3DMesh(key);
+        item.scale.setScalar(0.55);
+        item.position.set(x, 1.42, 0);
+        merchGroup.add(item);
     });
-
     scene.add(merchGroup);
-    addCollider(-6.8, 9.3, 3.0, 1.25);
+    addCollider(-6.8, 9.3, 3.0, 1.3);
 
     // =========================================================
     // KHUSUS AREA TEMPAT DUDUK (3 Set Sofa + Meja dekat Dinding Kaca)
@@ -1456,39 +1428,39 @@ export function initCinema3D(container, config) {
     toiletSign.position.set(0, 3.85, -16.0);
     scene.add(toiletSign);
 
-    const toiletHallFloor = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 6.2), lobbyFloorMat);
+    const toiletHallFloor = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 4.8), lobbyFloorMat);
     toiletHallFloor.rotation.x = -Math.PI / 2;
-    toiletHallFloor.position.set(0, 0.008, -19.35);
+    toiletHallFloor.position.set(0, 0.008, -18.5);
     scene.add(toiletHallFloor);
 
-    const toiletHallCeil = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 6.2), lobbyCeilingMat);
+    const toiletHallCeil = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 4.8), lobbyCeilingMat);
     toiletHallCeil.rotation.x = Math.PI / 2;
-    toiletHallCeil.position.set(0, 3.6, -19.35);
+    toiletHallCeil.position.set(0, 3.6, -18.5);
     scene.add(toiletHallCeil);
 
     // Dinding kiri & kanan lorong toilet berlubang di z = -18.4 (lebar 1.45m)
     [-1, 1].forEach((tSide) => {
         const wx = tSide * 1.55;
-        addWall(0.3, 3.6, 1.55, wx, 1.8, -16.9, lobbyWallMat, true);   // z: -16.12..-17.68
-        addWall(0.3, 3.6, 3.35, wx, 1.8, -20.8, lobbyWallMat, true);   // z: -19.12..-22.48
+        addWall(0.3, 3.6, 1.55, wx, 1.8, -16.9, lobbyWallMat, true);  // z: -16.12..-17.68
+        addWall(0.3, 3.6, 1.85, wx, 1.8, -20.05, lobbyWallMat, true); // z: -19.12..-20.97
         addWall(0.3, 0.75, 1.45, wx, 3.225, -18.4, lobbyWallMat, false); // Lintel atas pintu
     });
-    addWall(3.4, 3.6, 0.3, 0, 1.8, -22.45, lobbyWallMat, true); // Dinding ujung lorong (Wastafel)
+    addWall(3.4, 3.6, 0.3, 0, 1.8, -20.9, lobbyWallMat, true); // Dinding ujung lorong (Wastafel)
 
     // Meja Wastafel & Cermin di dinding ujung lorong toilet
     const vanity = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.85, 0.55), darkWoodMat);
-    vanity.position.set(0, 0.425, -22.0);
+    vanity.position.set(0, 0.425, -20.45);
     scene.add(vanity);
     const vanityTop = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.06, 0.6), new THREE.MeshStandardMaterial({ color: 0xe5e0d8, roughness: 0.2 }));
-    vanityTop.position.set(0, 0.88, -22.0);
+    vanityTop.position.set(0, 0.88, -20.45);
     scene.add(vanityTop);
     const mirror = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.15, 0.04), new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.9, roughness: 0.08 }));
-    mirror.position.set(0, 1.75, -22.27);
+    mirror.position.set(0, 1.75, -20.72);
     scene.add(mirror);
-    addCollider(0, -22.0, 2.3, 0.65);
+    addCollider(0, -20.45, 2.3, 0.65);
 
-    const toiletLight = new THREE.PointLight(0xbae6fd, 2.6, 14, 1.2);
-    toiletLight.position.set(0, 3.2, -19.2);
+    const toiletLight = new THREE.PointLight(0xbae6fd, 2.4, 12, 1.3);
+    toiletLight.position.set(0, 3.2, -18.3);
     scene.add(toiletLight);
 
     // Material untuk interior kamar mandi / toilet
@@ -1496,7 +1468,6 @@ export function initCinema3D(container, config) {
     const tileWallMat = new THREE.MeshStandardMaterial({ color: 0x323844, roughness: 0.55 });
     const porcelainMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.2, metalness: 0.05 });
     const cubicleMat = new THREE.MeshStandardMaterial({ color: 0x1e242d, roughness: 0.6 });
-    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.18 });
 
     function addToiletBowl(tx, tz, rotY) {
         const bowl = new THREE.Group();
@@ -1523,40 +1494,53 @@ export function initCinema3D(container, config) {
         addCollider(tx, tz, 0.55, 0.65);
     }
 
-    function addHandDryer(dx, dy, dz, rotY = 0) {
+    function addHandDryer(x, y, z, rotY = 0) {
         const dryer = new THREE.Group();
-        dryer.position.set(dx, dy, dz);
+        dryer.position.set(x, y, z);
         dryer.rotation.y = rotY;
-
         const body = new THREE.Mesh(
             new THREE.BoxGeometry(0.32, 0.42, 0.18),
             new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.25 })
         );
         dryer.add(body);
-
         const nozzle = new THREE.Mesh(
             new THREE.CylinderGeometry(0.04, 0.055, 0.07, 10),
             new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
         );
         nozzle.position.set(0, -0.23, 0.02);
         dryer.add(nozzle);
-
-        const led = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-        led.position.set(0, 0.1, 0.095);
-        dryer.add(led);
-
-        dryer.traverse((ch) => { ch.userData.isHandDryer = true; });
-        handDryers.push({ x: dx, z: dz, mesh: dryer });
+        const indicator = new THREE.Mesh(
+            new THREE.SphereGeometry(0.015, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        indicator.position.set(0, 0.1, 0.095);
+        dryer.add(indicator);
+        dryer.traverse((child) => { child.userData.isHandDryer = true; });
+        handDryers.push({ x, z, mesh: dryer });
         scene.add(dryer);
     }
 
-    // Pintu + Ruangan Toilet PRIA (Kiri) & WANITA (Kanan) — DIPERBESAR (6.2m x 6.2m)
+    function addToiletPaper(x, y, z) {
+        const holder = new THREE.Group();
+        holder.position.set(x, y, z);
+        holder.add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.06), goldMat));
+        const roll = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.06, 0.06, 0.11, 14),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 })
+        );
+        roll.rotation.z = Math.PI / 2;
+        roll.position.set(0, -0.02, 0.055);
+        holder.add(roll);
+        scene.add(holder);
+    }
+
+    // Pintu + Ruangan Toilet PRIA (Kiri) & WANITA (Kanan)
     [-1, 1].forEach((tSide) => {
         const isMen = tSide < 0;
         const dx = tSide * 1.55;
         const dz = -18.4;
 
-        // Kusen pintu berlubang
+    // Kusen pintu berlubang (tiang kiri, tiang kanan, palang atas — tidak menutupi bukaan)
         const jambL = new THREE.Mesh(new THREE.BoxGeometry(0.34, 2.8, 0.1), goldMat);
         jambL.position.set(dx, 1.4, dz + 0.72);
         scene.add(jambL);
@@ -1601,7 +1585,7 @@ export function initCinema3D(container, config) {
         if (tSide > 0) lbl.rotation.y = Math.PI;
         scene.add(lbl);
 
-        // Bangun Ruangan Dalam Toilet Diperbesar (6.2m x 6.2m)
+        // Bangun Ruangan Dalam Toilet yang diperbesar
         const roomW = 6.2;
         const roomD = 6.2;
         const roomCenterX = tSide * (1.55 + roomW / 2);
@@ -1626,21 +1610,11 @@ export function initCinema3D(container, config) {
         rLight.position.set(roomCenterX, 3.2, roomCenterZ);
         scene.add(rLight);
 
-        // 2 Bilik Kloset (Cubicles) + Tisu Toilet di sisi dinding luar
+        // Dua bilik kloset dilengkapi tisu toilet.
         [-20.6, -18.2].forEach((cz) => {
             const bowlX = roomFarX - tSide * 0.85;
             addToiletBowl(bowlX, cz, tSide > 0 ? -Math.PI / 2 : Math.PI / 2);
-
-            // Dispenser + Gulungan Tisu Toilet di dinding partisi samping kloset
-            const tpGroup = new THREE.Group();
-            tpGroup.position.set(bowlX - tSide * 0.22, 0.72, cz + 0.78);
-            const tpHolder = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.06), chromeMat);
-            tpGroup.add(tpHolder);
-            const tpRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.11, 14), porcelainMat);
-            tpRoll.rotation.z = Math.PI / 2;
-            tpRoll.position.set(0, -0.02, -0.07);
-            tpGroup.add(tpRoll);
-            scene.add(tpGroup);
+            addToiletPaper(bowlX - tSide * 0.22, 0.72, cz + 0.78);
 
             // Sekat partisi bilik
             const part = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.2, 0.08), cubicleMat);
@@ -1653,57 +1627,45 @@ export function initCinema3D(container, config) {
             addCollider(roomFarX - tSide * 1.82, cz, 0.2, 1.3);
         });
 
-        // Khusus Toilet Pria: 3 Toilet Berdiri (Urinoir) lengkap dengan pipa flush & sekat privasi; Toilet Wanita: Meja Rias & Cermin besar
+        // Toilet pria memiliki urinoir berdiri; toilet wanita memiliki meja rias.
         if (isMen) {
-            [-2.45, -3.55, -4.65].forEach((ux, uIdx) => {
-                const ur = new THREE.Group();
-                ur.position.set(ux, 0.95, -16.52);
-
-                const basin = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.68, 0.28), porcelainMat);
-                ur.add(basin);
-
-                const innerBowl = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.32, 0.48, 0.08),
-                    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25 })
-                );
+            [-2.45, -3.55, -4.65].forEach((ux) => {
+                const urinal = new THREE.Group();
+                urinal.position.set(ux, 0.95, -16.52);
+                const bowl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.65, 0.28), porcelainMat);
+                urinal.add(bowl);
+                const innerBowl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.25, 0.08), cubicleMat);
                 innerBowl.position.set(0, -0.04, -0.12);
-                ur.add(innerBowl);
-
-                const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.34, 8), chromeMat);
+                urinal.add(innerBowl);
+                const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 8), goldMat);
                 pipe.position.set(0, 0.48, 0.06);
-                ur.add(pipe);
-
-                scene.add(ur);
-                addCollider(ux, -16.55, 0.5, 0.42);
-
-                if (uIdx < 2) {
-                    const div = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 0.45), cubicleMat);
-                    div.position.set(ux - 0.55, 1.05, -16.56);
-                    scene.add(div);
-                }
+                urinal.add(pipe);
+                scene.add(urinal);
+                addCollider(ux, -16.52, 0.48, 0.38);
             });
         } else {
-            const mBench = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.75, 0.5), darkWoodMat);
+            const mBench = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.75, 0.45), darkWoodMat);
             mBench.position.set(3.8, 0.375, -16.62);
             scene.add(mBench);
-            const mMirror = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.25, 0.04), new THREE.MeshStandardMaterial({ color: 0xfce7f3, metalness: 0.9, roughness: 0.08 }));
+            const mMirror = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, 0.04), new THREE.MeshStandardMaterial({ color: 0xfce7f3, metalness: 0.9, roughness: 0.08 }));
             mMirror.position.set(3.8, 1.6, -16.38);
             scene.add(mMirror);
-            addCollider(3.8, -16.62, 2.7, 0.6);
+            addCollider(3.8, -16.62, 1.9, 0.55);
         }
 
-        // Wastafel ganda + Cermin + Mesin Pengering Tangan (Hand Dryer) di dinding belakang toilet
-        const sinkX = roomCenterX - tSide * 0.85;
-        const inSink = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.82, 0.55), porcelainMat);
-        inSink.position.set(sinkX, 0.41, -22.02);
+        // Wastafel, cermin, dan mesin pengering tangan di dinding belakang.
+        const sinkX = roomCenterX - tSide * 0.4;
+        const inSink = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.8, 0.5), porcelainMat);
+        inSink.position.set(sinkX, 0.4, -22.02);
         scene.add(inSink);
-        const inMirror = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.05, 0.04), new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.9, roughness: 0.08 }));
-        inMirror.position.set(sinkX, 1.65, -22.3);
-        scene.add(inMirror);
-        addCollider(sinkX, -22.02, 2.0, 0.65);
-
-        // Mesin Pengering Tangan (Hand Dryer) di samping wastafel
-        addHandDryer(sinkX - tSide * 1.35, 1.38, -22.24, 0);
+        const sinkMirror = new THREE.Mesh(
+            new THREE.BoxGeometry(1.45, 1.1, 0.04),
+            new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.9, roughness: 0.08 })
+        );
+        sinkMirror.position.set(sinkX, 1.65, -22.25);
+        scene.add(sinkMirror);
+        addCollider(sinkX, -22.02, 1.6, 0.6);
+        addHandDryer(roomCenterX + tSide * 1.3, 1.3, -21.85, tSide > 0 ? -Math.PI / 2 : Math.PI / 2);
     });
 
     // Render Semua Pintu Studio di KIRI & KANAN Koridor (semua studio punya lorong masuk setelah pintu)
@@ -1929,6 +1891,7 @@ export function initCinema3D(container, config) {
         const key = trailerKey || tmdbScreenState.primaryTrailerKey;
         if (!key) return;
         stopScreenTrailer();
+        standUpFromSeat();
 
         // Fokuskan kamera 3D ke layar bioskop & kunci kontrol gerak selama menonton
         tourActive = false;
@@ -2551,128 +2514,79 @@ export function initCinema3D(container, config) {
     });
 
     // =========================================================
-    // 5. PETUGAS, SATPAM, PASANGAN & PENGUNJUNG BIOSKOP + BUBBLE CHAT 3D
+    // 5. PETUGAS & PENGUNJUNG BIOSKOP (Agar Bioskop Terlihat Ramai & Hidup)
     // =========================================================
     const walkers = [];
     const interactableNpcs = [];
     const activeBubbles = [];
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xe2b494, roughness: 0.7 });
 
-    function createBubbleTexture(text) {
-        const c = document.createElement('canvas');
-        c.width = 512;
-        c.height = 190;
-        const ctx = c.getContext('2d');
-        ctx.clearRect(0, 0, c.width, c.height);
+    function showNpcBubble(npc, text, duration = 4.5) {
+        if (!npc?.group) {
+            return;
+        }
+        if (npc.bubbleSprite) {
+            npc.group.remove(npc.bubbleSprite);
+            npc.bubbleSprite.material.map?.dispose();
+            npc.bubbleSprite.material.dispose();
+        }
 
-        // Rounded speech bubble
-        const x = 14, y = 12, w = 484, h = 136, r = 24;
-        ctx.fillStyle = 'rgba(250, 247, 240, 0.97)';
-        ctx.strokeStyle = '#D4AF65';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.lineTo(x + w - r, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-        ctx.lineTo(x + w, y + h - r);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-        ctx.lineTo(278, y + h);
-        ctx.lineTo(256, y + h + 28);
-        ctx.lineTo(234, y + h);
-        ctx.lineTo(x + r, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-        ctx.lineTo(x, y + r);
-        ctx.quadraticCurveTo(x, y, x + r, y);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Word-wrap text cleanly (max 3 lines)
-        ctx.fillStyle = '#141418';
-        ctx.font = 'bold 24px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        const words = String(text).split(/\s+/);
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 160;
+        const context = canvas.getContext('2d');
+        context.fillStyle = 'rgba(255, 250, 239, 0.96)';
+        context.beginPath();
+        context.roundRect(8, 8, 496, 130, 24);
+        context.fill();
+        context.fillStyle = '#211a12';
+        context.font = '600 30px Inter, system-ui, sans-serif';
+        context.textAlign = 'center';
+        const words = text.split(/\s+/);
         const lines = [];
         let line = '';
-        for (const word of words) {
-            const test = line ? `${line} ${word}` : word;
-            if (ctx.measureText(test).width > 436 && line) {
+        words.forEach((word) => {
+            const candidate = line ? `${line} ${word}` : word;
+            if (context.measureText(candidate).width > 452 && line) {
                 lines.push(line);
                 line = word;
-                if (lines.length >= 3) break;
             } else {
-                line = test;
+                line = candidate;
             }
+        });
+        if (line) {
+            lines.push(line);
         }
-        if (line && lines.length < 3) lines.push(line);
-        const startY = y + h / 2 - ((lines.length - 1) * 30) / 2;
-        lines.forEach((ln, idx) => ctx.fillText(ln, 256, startY + idx * 30));
-
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        return tex;
-    }
-
-    function showNpcBubble(npcObj, text, durationSec = 4.6) {
-        if (!npcObj || !npcObj.group) return;
-        if (npcObj.bubbleSprite) {
-            npcObj.group.remove(npcObj.bubbleSprite);
-            npcObj.bubbleSprite.material.map?.dispose();
-            npcObj.bubbleSprite.material.dispose();
-            npcObj.bubbleSprite = null;
-        }
-        const tex = createBubbleTexture(text);
-        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-        const sprite = new THREE.Sprite(mat);
-        sprite.scale.set(2.05, 0.76, 1);
-        sprite.position.set(0, npcObj.sitting ? 2.18 : 2.15, 0);
+        lines.slice(0, 2).forEach((bubbleLine, index) => {
+            context.fillText(bubbleLine, 256, lines.length > 1 ? 64 + index * 36 : 86);
+        });
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
+        sprite.scale.set(2.3, 0.76, 1);
+        sprite.position.set(0, 2.15, 0);
         sprite.renderOrder = 20;
-        npcObj.group.add(sprite);
-        npcObj.bubbleSprite = sprite;
-        npcObj.bubbleTimer = durationSec;
-        if (!activeBubbles.includes(npcObj)) activeBubbles.push(npcObj);
+        npc.group.add(sprite);
+        npc.bubbleSprite = sprite;
+        npc.bubbleTimer = duration;
+        if (!activeBubbles.includes(npc)) {
+            activeBubbles.push(npc);
+        }
     }
 
-    function pickRandomReply(pool) {
-        return pool[Math.floor(Math.random() * pool.length)];
-    }
-
-    function getNpcReply(npcObj) {
-        const mvTitle = movieTitle || 'film favorit';
-        if (npcObj.role === 'guard') {
-            return pickRandomReply([
-                `Selamat datang di COMS XXI! Studio ${targetStudioName} ada di lorong koridor ya.`,
-                'Tas cukup dicek sekilas ya, silakan menikmati filmnya!',
-                'Kalau butuh ke toilet, lurus saja sampai ujung belakang koridor.',
-                'Area lobby & koridor aman terkendali. Jangan lupa jaga barang bawaan Anda.',
-            ]);
-        }
-        if (npcObj.role === 'couple_seat' || npcObj.role === 'couple_walk') {
-            return pickRandomReply([
-                `Kami lagi ngedate berdua nonton ${mvTitle} nih!`,
-                `Berdua sama pasangan, katanya film ${mvTitle} seru banget!`,
-                'Pegangan terus biar nggak nyasar di lorong bioskop haha.',
-                'Dia yang ngajakin beli popcorn caramel ukuran paling besar!',
-            ]);
-        }
-        if (npcObj.role === 'cashier_ticket') {
-            return `Ada yang bisa dibantu? Tiket ${mvTitle} siap dicetak di sini!`;
-        }
-        if (npcObj.role === 'cashier_cafe') {
-            return 'Silakan pilih Popcorn Caramel atau Minuman Dingin di F&B!';
-        }
-        return pickRandomReply([
-            `Lagi nunggu jam tayang ${mvTitle} (${showtimeText}) nih!`,
-            'Datang bareng temen-temen, tapi mereka masih mampir ke toilet.',
-            'Baru pertama kali ke COMS XXI, sofanya nyaman banget buat nunggu!',
-            `Katanya ${mvTitle} visualnya keren banget di ${targetStudioName}!`,
-            'Habis dari Movie Merch lihat ganci sama topi, keren-keren banget.',
-            'Lagi santai dulu sambil cas HP sebelum masuk studio.',
-        ]);
-    }
-
-    function addCinemaPerson({ x, z, rotY = 0, shirt = 0x1e293b, pants = 0x111827, sitting = false, walkTo = null, role = 'visitor', isGuard = false, holdArm = null, customLabel = null }) {
+    function addCinemaPerson({
+        x,
+        z,
+        rotY = 0,
+        shirt = 0x1e293b,
+        pants = 0x111827,
+        sitting = false,
+        walkTo = null,
+        role = 'visitor',
+        isGuard = false,
+        holdArm = null,
+        label = null,
+    }) {
         const person = new THREE.Group();
         person.position.set(x, sitting ? -0.25 : 0, z);
         person.rotation.y = rotY;
@@ -2698,9 +2612,12 @@ export function initCinema3D(container, config) {
             const badge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.02), goldMat);
             badge.position.set(0.09, 1.15, 0.12);
             person.add(badge);
-            const belt = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.24), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4 }));
-            belt.position.set(0, 0.78, 0);
-            person.add(belt);
+            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.11, 14), darkWoodMat);
+            cap.position.set(0, 1.6, 0);
+            person.add(cap);
+            const visor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.12), darkWoodMat);
+            visor.position.set(0, 1.56, 0.14);
+            person.add(visor);
         }
 
         const armGeo = new THREE.BoxGeometry(0.11, 0.48, 0.12);
@@ -2712,7 +2629,7 @@ export function initCinema3D(container, config) {
         }
         person.add(armL);
 
-        const armR = armGeo ? new THREE.Mesh(armGeo, shirtMat) : armL.clone();
+        const armR = new THREE.Mesh(armGeo, shirtMat);
         armR.position.set(0.26, 1.02, 0);
         if (holdArm === 'right') {
             armR.rotation.z = 0.38;
@@ -2724,14 +2641,7 @@ export function initCinema3D(container, config) {
         head.position.set(0, 1.48, 0);
         person.add(head);
 
-        if (isGuard) {
-            const capCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.11, 14), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 }));
-            capCrown.position.set(0, 1.6, 0);
-            person.add(capCrown);
-            const capVisor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.12), new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.4 }));
-            capVisor.position.set(0, 1.56, 0.14);
-            person.add(capVisor);
-        } else {
+        if (!isGuard) {
             const hair = new THREE.Mesh(
                 new THREE.SphereGeometry(0.145, 14, 14, 0, Math.PI * 2, 0, Math.PI * 0.55),
                 new THREE.MeshStandardMaterial({ color: 0x181412, roughness: 0.9 })
@@ -2741,23 +2651,20 @@ export function initCinema3D(container, config) {
         }
 
         scene.add(person);
+        const npc = {
+            group: person,
+            role,
+            sitting,
+            label: label || (isGuard ? 'Satpam COMS XXI' : 'Pengunjung'),
+            bubbleSprite: null,
+            bubbleTimer: 0,
+        };
+        person.traverse((child) => { child.userData.npcObj = npc; });
+        interactableNpcs.push(npc);
 
         if (sitting) {
             npcSitPositions.push({ x, z });
         }
-
-        const npcObj = {
-            group: person,
-            role,
-            sitting,
-            holdArm,
-            label: customLabel || (isGuard ? 'Satpam COMS XXI' : (role === 'couple_seat' || role === 'couple_walk' ? 'Pasangan Pengunjung' : 'Pengunjung')),
-            bubbleSprite: null,
-            bubbleTimer: 0,
-        };
-        person.traverse((ch) => { ch.userData.npcObj = npcObj; });
-        interactableNpcs.push(npcObj);
-
         if (walkTo) {
             walkers.push({
                 group: person,
@@ -2765,26 +2672,32 @@ export function initCinema3D(container, config) {
                 legR,
                 armL,
                 armR,
-                holdArm,
                 x1: x,
                 z1: z,
                 x2: walkTo.x,
                 z2: walkTo.z,
                 speed: walkTo.speed || 0.22,
-                phase: walkTo.phase ?? (Math.random() * Math.PI * 2),
+                phase: walkTo.phase ?? Math.random() * Math.PI * 2,
+                holdArm,
             });
         }
-        return npcObj;
+        return npc;
     }
 
-    // Petugas di Loket Tiket, F&B, & Pos Scanner (disimpan referensinya untuk bubble chat transaksi)
-    const cashierTicketNpc = addCinemaPerson({ x: -12.6, z: 11.4, rotY: Math.PI / 2, shirt: 0xd4af65, pants: 0x111827, role: 'cashier_ticket', customLabel: 'Kasir Loket' });
-    const cashierCafeNpc = addCinemaPerson({ x: -12.6, z: 16.9, rotY: Math.PI / 2, shirt: 0xd4af65, pants: 0x111827, role: 'cashier_cafe', customLabel: 'Kasir Cafe F&B' });
-    addCinemaPerson({ x: -1.3, z: 18.8, rotY: 0, shirt: 0xd4af65, pants: 0x111827, role: 'visitor', customLabel: 'Petugas Scanner' });
-
-    // Satpam / Security Guard (seragam biru tua + topi satpam + badge emas)
-    addCinemaPerson({ x: -2.4, z: 19.6, rotY: 0.25, shirt: 0x0f172a, pants: 0x09090b, role: 'guard', isGuard: true, customLabel: 'Satpam Pintu Utama' });
-    addCinemaPerson({ x: 3.3, z: 8.9, rotY: -0.3, shirt: 0x0f172a, pants: 0x09090b, role: 'guard', isGuard: true, customLabel: 'Satpam Koridor' });
+    // Petugas di Loket Tiket, F&B, & Pos Scanner
+    const cashierTicketNpc = addCinemaPerson({
+        x: -12.6, z: 11.4, rotY: Math.PI / 2, shirt: 0xd4af65, pants: 0x111827, role: 'cashier_ticket', label: 'Kasir Loket',
+    });
+    const cashierCafeNpc = addCinemaPerson({
+        x: -12.6, z: 16.9, rotY: Math.PI / 2, shirt: 0xd4af65, pants: 0x111827, role: 'cashier_cafe', label: 'Kasir Cafe F&B',
+    });
+    addCinemaPerson({ x: -1.3, z: 18.8, rotY: 0, shirt: 0xd4af65, pants: 0x111827, label: 'Petugas Scanner' });
+    addCinemaPerson({
+        x: -2.4, z: 19.6, rotY: 0.25, shirt: 0x0f172a, pants: 0x09090b, role: 'guard', isGuard: true, label: 'Satpam Pintu Utama',
+    });
+    addCinemaPerson({
+        x: 3.3, z: 8.9, rotY: -0.3, shirt: 0x0f172a, pants: 0x09090b, role: 'guard', isGuard: true, label: 'Satpam Koridor',
+    });
 
     // Pengunjung antre di Loket & F&B
     addCinemaPerson({ x: -10.2, z: 10.9, rotY: -Math.PI / 2, shirt: 0x3b82f6 });
@@ -2792,22 +2705,29 @@ export function initCinema3D(container, config) {
     addCinemaPerson({ x: -10.2, z: 16.5, rotY: -Math.PI / 2, shirt: 0x10b981 });
     addCinemaPerson({ x: -10.2, z: 17.5, rotY: -Math.PI / 2, shirt: 0xf59e0b });
 
-    // Pengunjung duduk santai di Sofa Lobby (hanya 1 slot terisi di sofa #1, sofa #3 kosong, sofa #2 pasangan berdua)
-    addCinemaPerson({ x: 11.0, z: 9.95, rotY: -Math.PI / 2, shirt: 0x8b5cf6, sitting: true });
-    // Pasangan duduk berdua di Sofa Lobby #2 (mengisi kedua slot sofa z=13.92 & z=15.28 agar player tidak menimpa NPC)
-    addCinemaPerson({ x: 11.0, z: 13.92, rotY: -Math.PI / 2 - 0.15, shirt: 0x06b6d4, sitting: true, role: 'couple_seat', holdArm: 'left' });
-    addCinemaPerson({ x: 11.0, z: 15.28, rotY: -Math.PI / 2 + 0.15, shirt: 0xf472b6, sitting: true, role: 'couple_seat', holdArm: 'right' });
-
-    // Pengunjung duduk di salah satu slot Bangku Koridor (slot sebelahnya tetap kosong untuk pemain)
+    // Pengunjung duduk santai di Sofa Lobby & Bangku Koridor
+    addCinemaPerson({ x: 10.92, z: 9.92, rotY: Math.PI / 2, shirt: 0x8b5cf6, sitting: true });
+    addCinemaPerson({ x: 10.92, z: 17.92, rotY: Math.PI / 2, shirt: 0x06b6d4, sitting: true });
     addCinemaPerson({ x: -5.32, z: 1.05, rotY: Math.PI / 2, shirt: 0xf43f5e, sitting: true });
     addCinemaPerson({ x: 5.32, z: -7.05, rotY: -Math.PI / 2, shirt: 0x22c55e, sitting: true });
+    addCinemaPerson({
+        x: 10.92, z: 13.92, rotY: Math.PI / 2 - 0.15, shirt: 0x06b6d4, sitting: true, role: 'couple_seat', holdArm: 'left', label: 'Pengunjung',
+    });
+    addCinemaPerson({
+        x: 10.92, z: 15.28, rotY: Math.PI / 2 + 0.15, shirt: 0xf472b6, sitting: true, role: 'couple_seat', holdArm: 'right', label: 'Pengunjung',
+    });
 
-    // Pengunjung berjalan santai & Pasangan Berjalan Bergandengan Tangan
+    // Pengunjung berjalan santai di Lobby & Koridor
     addCinemaPerson({ x: -3.5, z: 16.0, shirt: 0x6366f1, walkTo: { x: 4.5, z: 11.5, speed: 0.25 } });
     addCinemaPerson({ x: 2.2, z: 17.2, shirt: 0xeab308, walkTo: { x: -4.5, z: 11.0, speed: 0.2 } });
-    // Pasangan berjalan bergandeng tangan di Koridor (fase & kecepatan sama!)
-    addCinemaPerson({ x: -1.35, z: 3.5, shirt: 0x14b8a6, role: 'couple_walk', holdArm: 'left', walkTo: { x: 1.35, z: -9.5, speed: 0.17, phase: 0.5 } });
-    addCinemaPerson({ x: -0.78, z: 3.5, shirt: 0xfb7185, role: 'couple_walk', holdArm: 'right', walkTo: { x: 1.92, z: -9.5, speed: 0.17, phase: 0.5 } });
+    addCinemaPerson({
+        x: -1.35, z: 3.5, shirt: 0x14b8a6, role: 'couple_walk', holdArm: 'left',
+        walkTo: { x: 1.35, z: -9.5, speed: 0.17, phase: 0.5 },
+    });
+    addCinemaPerson({
+        x: -0.78, z: 3.5, shirt: 0xfb7185, role: 'couple_walk', holdArm: 'right',
+        walkTo: { x: 1.92, z: -9.5, speed: 0.17, phase: 0.5 },
+    });
 
     // =========================================================
     // 6. FIRST-PERSON CAMERA, COLLISION-SAFE MOVEMENT & AUTO-TOUR
@@ -2853,7 +2773,7 @@ export function initCinema3D(container, config) {
     let isSeated = false;
     let seatedOutletPos = null;
     let isChargingPhone = false;
-    let chargingCableMesh = null;
+    let chargingCable = null;
 
     function syncChargeStateUi() {
         window.dispatchEvent(new CustomEvent('coms-3d-charge-state', {
@@ -2862,13 +2782,15 @@ export function initCinema3D(container, config) {
     }
 
     function stopChargingPhone(notify = false) {
-        if (!isChargingPhone && !chargingCableMesh) return;
+        if (!isChargingPhone && !chargingCable) {
+            return;
+        }
         isChargingPhone = false;
         handPhoneChargeGroup.visible = false;
-        if (chargingCableMesh) {
-            scene.remove(chargingCableMesh);
-            chargingCableMesh.geometry?.dispose();
-            chargingCableMesh = null;
+        if (chargingCable) {
+            scene.remove(chargingCable);
+            chargingCable.geometry.dispose();
+            chargingCable = null;
         }
         if (notify) {
             onZoneChange('Kabel cas terlepas karena Anda berdiri');
@@ -2887,35 +2809,35 @@ export function initCinema3D(container, config) {
 
     function toggleChargingPhone() {
         if (!isSeated || !seatedOutletPos) {
-            onZoneChange('Duduk dulu di sofa atau bangku dekat colokan untuk cas HP!');
+            onZoneChange('Duduk dulu di sofa atau bangku dekat colokan untuk cas HP.');
             return false;
         }
         if (isChargingPhone) {
-            isChargingPhone = false;
-            handPhoneChargeGroup.visible = false;
-            if (chargingCableMesh) {
-                scene.remove(chargingCableMesh);
-                chargingCableMesh.geometry?.dispose();
-                chargingCableMesh = null;
-            }
-            onZoneChange('Cas HP dicabut');
-        } else {
-            isChargingPhone = true;
-            handPhoneChargeGroup.visible = true;
-            onZoneChange('HP sedang dicas di colokan (berdiri untuk melepas kabel)');
+            stopChargingPhone();
+            onZoneChange('Cas HP dicabut.');
+            return false;
         }
+        isChargingPhone = true;
+        handPhoneChargeGroup.visible = true;
+        chargingCable = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([seatedOutletPos.clone(), seatedOutletPos.clone(), seatedOutletPos.clone()]),
+            new THREE.LineBasicMaterial({ color: 0x111827, linewidth: 2 })
+        );
+        scene.add(chargingCable);
+        onZoneChange('HP sedang dicas. Berdiri untuk melepas kabel.');
         syncChargeStateUi();
-        return isChargingPhone;
+        return true;
     }
 
     function sitOnSpot(spot) {
-        if (!spot || !spot.slots?.length) return false;
-        // Filter slot yang TIDAK diduduki NPC (anti-bug duduk di body NPC!)
-        const freeSlots = spot.slots.filter((sl) =>
-            !npcSitPositions.some((np) => Math.hypot(np.x - sl.x, np.z - sl.z) < 0.72)
+        if (!spot?.slots?.length) {
+            return false;
+        }
+        const freeSlots = spot.slots.filter((slot) =>
+            !npcSitPositions.some((position) => Math.hypot(position.x - slot.x, position.z - slot.z) < 0.58)
         );
         if (!freeSlots.length) {
-            onZoneChange(`${spot.label} sudah penuh diduduki pengunjung!`);
+            onZoneChange(`${spot.label} sudah penuh diduduki pengunjung.`);
             return false;
         }
         freeSlots.sort((a, b) =>
@@ -2923,7 +2845,7 @@ export function initCinema3D(container, config) {
             Math.hypot(camera.position.x - b.x, camera.position.z - b.z)
         );
         const chosen = freeSlots[0];
-        stopChargingPhone(false);
+        stopChargingPhone();
         tourActive = false;
         tourWaypoints = [];
         isSeated = true;
@@ -2943,6 +2865,38 @@ export function initCinema3D(container, config) {
         return true;
     }
 
+    function getNearestNpc(maxDistance = 3.2) {
+        let nearest = null;
+        let nearestDistance = maxDistance;
+        interactableNpcs.forEach((npc) => {
+            const distance = Math.hypot(camera.position.x - npc.group.position.x, camera.position.z - npc.group.position.z);
+            if (distance < nearestDistance) {
+                nearest = npc;
+                nearestDistance = distance;
+            }
+        });
+        return nearest;
+    }
+
+    function getNearestSittable(maxDistance = 2.9) {
+        let nearest = null;
+        let nearestDistance = maxDistance;
+        sittableSpots.forEach((spot) => {
+            const distance = Math.hypot(camera.position.x - spot.x, camera.position.z - spot.z);
+            if (distance < nearestDistance) {
+                nearest = spot;
+                nearestDistance = distance;
+            }
+        });
+        return nearest;
+    }
+
+    function getNearestHandDryer(maxDistance = 2.4) {
+        return handDryers.find((dryer) =>
+            Math.hypot(camera.position.x - dryer.x, camera.position.z - dryer.z) < maxDistance
+        ) || null;
+    }
+
     function goTo(presetKey) {
         standUpFromSeat();
         tourActive = false;
@@ -2955,6 +2909,7 @@ export function initCinema3D(container, config) {
     }
 
     function startAutoTour() {
+        standUpFromSeat();
         setCameraImmediate(0, 1.7, 17.5, 0.25, -0.03);
         if (targetStudioDoorObj && !targetStudioDoorObj.isOpen) {
             targetStudioDoorObj.isOpen = true;
@@ -3003,10 +2958,11 @@ export function initCinema3D(container, config) {
 
     let hasTicketFromCashier = false;
     function talkToCashier() {
-        showNpcBubble(cashierTicketNpc, `Ini tiket ${movieTitle} (${targetStudioName}), selamat menonton!`);
+        const greeting = `Ini tiket ${movieTitle} (${targetStudioName}), selamat menonton!`;
+        showNpcBubble(cashierTicketNpc, greeting);
         if (!hasTicketFromCashier) {
             hasTicketFromCashier = true;
-            onZoneChange(`Kasir: "Ini tiket ${movieTitle} (${targetStudioName}), silakan!"`);
+            onZoneChange(`Kasir: "${greeting}"`);
             onTicketReceived();
             window.dispatchEvent(new CustomEvent('coms-3d-ticket-received'));
         } else {
@@ -3018,18 +2974,17 @@ export function initCinema3D(container, config) {
     let hasPopcorn = false;
     let holdingPopcorn = false;
     let popcornLiftProgress = 0;
-
     let hasDrink = false;
     let holdingDrink = false;
     let drinkLiftProgress = 0;
-
     const ownedMerch = new Set();
 
     function buyPopcornFromCafe() {
         hasPopcorn = true;
         holdingPopcorn = true;
-        showNpcBubble(cashierCafeNpc, 'Ini popcorn caramel hangatnya, selamat menonton!');
-        onZoneChange('Kasir F&B: "Ini popcorn hangat Anda, selamat menonton!"');
+        const greeting = 'Ini popcorn caramel hangatnya, selamat menonton!';
+        showNpcBubble(cashierCafeNpc, greeting);
+        onZoneChange(`Kasir F&B: "${greeting}"`);
         window.dispatchEvent(new CustomEvent('coms-3d-popcorn-received', { detail: { holding: holdingPopcorn } }));
         return true;
     }
@@ -3037,14 +2992,17 @@ export function initCinema3D(container, config) {
     function buyDrinkFromCafe() {
         hasDrink = true;
         holdingDrink = true;
-        showNpcBubble(cashierCafeNpc, 'Ini minuman segarnya untuk tangan kanan, selamat menikmati!');
-        onZoneChange('Kasir F&B: "Ini minuman dingin Anda, selamat menikmati!"');
+        const greeting = 'Ini minuman dinginnya, selamat menikmati!';
+        showNpcBubble(cashierCafeNpc, greeting);
+        onZoneChange(`Kasir F&B: "${greeting}"`);
         window.dispatchEvent(new CustomEvent('coms-3d-drink-received', { detail: { holding: holdingDrink } }));
         return true;
     }
 
     function togglePopcornHand() {
-        if (!hasPopcorn) return false;
+        if (!hasPopcorn) {
+            return false;
+        }
         holdingPopcorn = !holdingPopcorn;
         onZoneChange(holdingPopcorn ? 'Memegang Popcorn (Tangan Kiri)' : 'Menyimpan Popcorn');
         window.dispatchEvent(new CustomEvent('coms-3d-popcorn-toggled', { detail: { holding: holdingPopcorn } }));
@@ -3052,7 +3010,9 @@ export function initCinema3D(container, config) {
     }
 
     function toggleDrinkHand() {
-        if (!hasDrink) return false;
+        if (!hasDrink) {
+            return false;
+        }
         holdingDrink = !holdingDrink;
         onZoneChange(holdingDrink ? 'Memegang Minuman (Tangan Kanan)' : 'Menyimpan Minuman');
         window.dispatchEvent(new CustomEvent('coms-3d-drink-toggled', { detail: { holding: holdingDrink } }));
@@ -3060,15 +3020,19 @@ export function initCinema3D(container, config) {
     }
 
     function buyMerch(key) {
-        if (['shirt', 'bracelet', 'cap', 'keychain'].includes(key)) {
-            ownedMerch.add(key);
-            const names = { shirt: 'Baju COMS XXI', bracelet: 'Gelang Luxury', cap: 'Topi Cinema', keychain: 'Ganci Klaper' };
-            onZoneChange(`${names[key]} dibeli & masuk ke Backpack! Buka Backpack untuk putar 3D.`);
+        const validKeys = ['shirt', 'bracelet', 'cap', 'keychain'];
+        if (!validKeys.includes(key)) {
+            return Array.from(ownedMerch);
         }
+        ownedMerch.add(key);
+        const names = { shirt: 'Baju COMS XXI', bracelet: 'Gelang Luxury', cap: 'Topi Cinema', keychain: 'Ganci Klaper' };
+        onZoneChange(`${names[key]} masuk ke Backpack! Buka Backpack untuk inspeksi 3D.`);
+        window.dispatchEvent(new CustomEvent('coms-3d-merch-purchased', {
+            detail: { owned: Array.from(ownedMerch), key },
+        }));
         return Array.from(ownedMerch);
     }
 
-    // Mini Three.js 3D Inspector untuk memutar Merch di dalam Backpack
     const merchInspector = {
         renderer: null,
         scene: null,
@@ -3083,78 +3047,81 @@ export function initCinema3D(container, config) {
         lastY: 0,
     };
 
-    function inspectMerch(key, hostEl) {
-        if (!hostEl) return;
-        if (!merchInspector.renderer || merchInspector.host !== hostEl) {
-            if (merchInspector.animId) cancelAnimationFrame(merchInspector.animId);
-            hostEl.innerHTML = '';
-            const w = hostEl.clientWidth || 360;
-            const h = hostEl.clientHeight || 230;
-            const mScene = new THREE.Scene();
-            mScene.background = new THREE.Color(0x0c0c10);
-            const mCam = new THREE.PerspectiveCamera(42, w / h, 0.1, 20);
-            mCam.position.set(0, 0.05, 1.35);
-
-            const mRen = new THREE.WebGLRenderer({ antialias: true });
-            mRen.setSize(w, h);
-            mRen.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            hostEl.appendChild(mRen.domElement);
-
-            mScene.add(new THREE.AmbientLight(0xffffff, 1.1));
+    function inspectMerch(key, host) {
+        if (!host) {
+            return;
+        }
+        if (!merchInspector.renderer || merchInspector.host !== host) {
+            if (merchInspector.animId) {
+                cancelAnimationFrame(merchInspector.animId);
+            }
+            host.replaceChildren();
+            const width = host.clientWidth || 360;
+            const height = host.clientHeight || 230;
+            const inspectScene = new THREE.Scene();
+            inspectScene.background = new THREE.Color(0x0c0c10);
+            const inspectCamera = new THREE.PerspectiveCamera(42, width / height, 0.1, 20);
+            inspectCamera.position.set(0, 0.05, 1.35);
+            const inspectRenderer = new THREE.WebGLRenderer({ antialias: true });
+            inspectRenderer.setSize(width, height);
+            inspectRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            host.appendChild(inspectRenderer.domElement);
+            inspectScene.add(new THREE.AmbientLight(0xffffff, 1.1));
             const keyLight = new THREE.DirectionalLight(0xffe8b0, 1.8);
             keyLight.position.set(2, 3, 2);
-            mScene.add(keyLight);
+            inspectScene.add(keyLight);
             const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.8);
             rimLight.position.set(-2, -1, -2);
-            mScene.add(rimLight);
+            inspectScene.add(rimLight);
 
-            const dom = mRen.domElement;
-            dom.addEventListener('pointerdown', (e) => {
+            const dom = inspectRenderer.domElement;
+            dom.addEventListener('pointerdown', (event) => {
                 merchInspector.dragging = true;
-                merchInspector.lastX = e.clientX;
-                merchInspector.lastY = e.clientY;
-                dom.setPointerCapture?.(e.pointerId);
+                merchInspector.lastX = event.clientX;
+                merchInspector.lastY = event.clientY;
+                dom.setPointerCapture(event.pointerId);
             });
-            dom.addEventListener('pointermove', (e) => {
-                if (!merchInspector.dragging) return;
-                merchInspector.rotY += (e.clientX - merchInspector.lastX) * 0.012;
-                merchInspector.rotX += (e.clientY - merchInspector.lastY) * 0.012;
-                merchInspector.rotX = Math.max(-1.35, Math.min(1.35, merchInspector.rotX));
-                merchInspector.lastX = e.clientX;
-                merchInspector.lastY = e.clientY;
-            });
-            const endDrag = () => { merchInspector.dragging = false; };
-            dom.addEventListener('pointerup', endDrag);
-            dom.addEventListener('pointercancel', endDrag);
-
-            merchInspector.renderer = mRen;
-            merchInspector.scene = mScene;
-            merchInspector.camera = mCam;
-            merchInspector.host = hostEl;
-
-            const loop = () => {
-                if (!merchInspector.renderer) return;
-                merchInspector.animId = requestAnimationFrame(loop);
-                if (merchInspector.mesh) {
-                    if (!merchInspector.dragging) merchInspector.rotY += 0.012;
-                    merchInspector.mesh.rotation.set(merchInspector.rotX, merchInspector.rotY, 0);
-                    const s = merchInspector.mesh.scale.x + (1.2 - merchInspector.mesh.scale.x) * 0.14;
-                    merchInspector.mesh.scale.setScalar(s);
+            dom.addEventListener('pointermove', (event) => {
+                if (!merchInspector.dragging) {
+                    return;
                 }
-                if (hostEl.clientWidth > 0 && hostEl.clientHeight > 0) {
-                    const cw = hostEl.clientWidth;
-                    const ch = hostEl.clientHeight;
-                    if (mCam.aspect !== cw / ch) {
-                        mCam.aspect = cw / ch;
-                        mCam.updateProjectionMatrix();
-                        mRen.setSize(cw, ch);
+                merchInspector.rotY += (event.clientX - merchInspector.lastX) * 0.012;
+                merchInspector.rotX += (event.clientY - merchInspector.lastY) * 0.012;
+                merchInspector.rotX = Math.max(-1.35, Math.min(1.35, merchInspector.rotX));
+                merchInspector.lastX = event.clientX;
+                merchInspector.lastY = event.clientY;
+            });
+            const stopDrag = () => { merchInspector.dragging = false; };
+            dom.addEventListener('pointerup', stopDrag);
+            dom.addEventListener('pointercancel', stopDrag);
+            merchInspector.renderer = inspectRenderer;
+            merchInspector.scene = inspectScene;
+            merchInspector.camera = inspectCamera;
+            merchInspector.host = host;
+
+            const renderInspector = () => {
+                if (!merchInspector.renderer) {
+                    return;
+                }
+                merchInspector.animId = requestAnimationFrame(renderInspector);
+                if (merchInspector.mesh) {
+                    if (!merchInspector.dragging) {
+                        merchInspector.rotY += 0.01;
+                    }
+                    merchInspector.mesh.rotation.set(merchInspector.rotX, merchInspector.rotY, 0);
+                }
+                if (host.clientWidth && host.clientHeight) {
+                    const aspect = host.clientWidth / host.clientHeight;
+                    if (inspectCamera.aspect !== aspect) {
+                        inspectCamera.aspect = aspect;
+                        inspectCamera.updateProjectionMatrix();
+                        inspectRenderer.setSize(host.clientWidth, host.clientHeight);
                     }
                 }
-                mRen.render(mScene, mCam);
+                inspectRenderer.render(inspectScene, inspectCamera);
             };
-            loop();
+            renderInspector();
         }
-
         if (merchInspector.mesh) {
             merchInspector.scene.remove(merchInspector.mesh);
         }
@@ -3166,43 +3133,45 @@ export function initCinema3D(container, config) {
         merchInspector.scene.add(item);
     }
 
-    function interactWithNpc(npcObj) {
-        if (!npcObj) return false;
-        const reply = getNpcReply(npcObj);
-        showNpcBubble(npcObj, reply);
-        onZoneChange(`${npcObj.label}: "${reply}"`);
+    function getNpcReply(npc) {
+        const movie = movieTitle || 'film favorit';
+        const replies = npc.role === 'guard'
+            ? [
+                `Selamat datang! Studio ${targetStudioName} ada di lorong koridor.`,
+                'Silakan, saya bantu jaga keamanan. Barang bawaan jangan tertinggal ya.',
+                'Toilet ada di ujung koridor. Selamat menonton!',
+                'Tiketnya sudah siap? Pintu studio ada di sepanjang lorong.',
+            ]
+            : npc.role === 'couple_seat' || npc.role === 'couple_walk'
+                ? [
+                    `Kami nonton ${movie} berdua malam ini!`,
+                    `Aku diajak nonton ${movie}, katanya seru banget.`,
+                    'Nonton sama pasangan, habis ini mau beli popcorn.',
+                    'Kami sudah lama menunggu film ini tayang!',
+                ]
+                : [
+                    `Aku mau nonton ${movie}. Kamu nonton apa?`,
+                    `Datang sama teman, kami pilih ${movie}. Kamu sama siapa?`,
+                    'Lagi menunggu jam tayang. Sofanya nyaman untuk santai.',
+                    'Baru mampir ke Movie Merch, topinya lucu-lucu!',
+                    'Aku nonton sama keluarga. Kamu datang bareng siapa?',
+                    `Katanya ${movie} seru banget di studio ${targetStudioName}.`,
+                ];
+        return replies[Math.floor(Math.random() * replies.length)];
+    }
+
+    function interactWithNpc(npc) {
+        if (!npc) {
+            return false;
+        }
+        const reply = npc.role === 'cashier_ticket'
+            ? `Tiket ${movieTitle} siap, silakan menuju ${targetStudioName}!`
+            : npc.role === 'cashier_cafe'
+                ? 'Silakan pilih popcorn atau minuman dingin di konter F&B.'
+                : getNpcReply(npc);
+        showNpcBubble(npc, reply);
+        onZoneChange(`${npc.label}: "${reply}"`);
         return true;
-    }
-
-    function getNearestNpc(maxDist = 3.2) {
-        let best = null;
-        let bestDist = maxDist;
-        interactableNpcs.forEach((n) => {
-            if (!n.group) return;
-            const d = Math.hypot(camera.position.x - n.group.position.x, camera.position.z - n.group.position.z);
-            if (d < bestDist) {
-                bestDist = d;
-                best = n;
-            }
-        });
-        return best;
-    }
-
-    function getNearestSittable(maxDist = 2.9) {
-        let best = null;
-        let bestDist = maxDist;
-        sittableSpots.forEach((sp) => {
-            const d = Math.hypot(camera.position.x - sp.x, camera.position.z - sp.z);
-            if (d < bestDist) {
-                bestDist = d;
-                best = sp;
-            }
-        });
-        return best;
-    }
-
-    function getNearestHandDryer(maxDist = 2.4) {
-        return handDryers.find((hd) => Math.hypot(camera.position.x - hd.x, camera.position.z - hd.z) < maxDist) || null;
     }
 
     function interactNearest() {
@@ -3213,33 +3182,36 @@ export function initCinema3D(container, config) {
         if (nearLoket) {
             return talkToCashier();
         }
-        const nearMerch = Math.hypot(camera.position.x - (-6.8), camera.position.z - 9.3) < 3.3;
+        const nearMerch = Math.hypot(camera.position.x + 6.8, camera.position.z - 9.3) < 3.3;
         if (nearMerch) {
             window.dispatchEvent(new CustomEvent('coms-3d-open-merch'));
-            onZoneChange('Movie Merch: Pilih Baju, Gelang, Topi, atau Ganci');
+            onZoneChange('Movie Merch: pilih baju, gelang, topi, atau ganci.');
             return true;
         }
         const nearCafe = Math.hypot(camera.position.x - (-10.6), camera.position.z - 16.9) < 3.6;
         if (nearCafe) {
             window.dispatchEvent(new CustomEvent('coms-3d-open-cafe'));
-            onZoneChange('Cafe & Concession: Pilih Popcorn atau Minuman');
+            onZoneChange('Cafe & Concession: pilih popcorn atau minuman.');
             return true;
         }
-        if (isSeated && seatedOutletPos) {
+        if (isSeated) {
             return toggleChargingPhone();
         }
-        const nearDryer = getNearestHandDryer();
-        if (nearDryer) {
-            onZoneChange('Mesin Pengering Tangan: Wuuuush! Tangan Anda sudah kering.');
+        if (getNearestHandDryer()) {
+            onZoneChange('Mesin pengering tangan menyala. Tangan Anda sudah kering!');
             return true;
         }
-        const nearNpc = getNearestNpc(3.2);
-        if (nearNpc) {
-            return interactWithNpc(nearNpc);
+        const nearbySpot = getNearestSittable(2.4);
+        if (nearbySpot) {
+            return sitOnSpot(nearbySpot);
         }
-        const nearSpot = getNearestSittable(2.9);
-        if (nearSpot) {
-            return sitOnSpot(nearSpot);
+        const nearbyNpc = getNearestNpc();
+        if (nearbyNpc) {
+            return interactWithNpc(nearbyNpc);
+        }
+        const nearbyDistantSpot = getNearestSittable();
+        if (nearbyDistantSpot) {
+            return sitOnSpot(nearbyDistantSpot);
         }
         const inAud =
             camera.position.x >= audStartX - 0.8 &&
@@ -3249,7 +3221,7 @@ export function initCinema3D(container, config) {
             toggleScreenTrailer(false);
             return true;
         }
-        onZoneChange('Dekati kasir, merch, cafe, sofa, NPC/satpam, atau pintu untuk berinteraksi');
+        onZoneChange('Dekati kasir, Movie Merch, F&B, sofa, pengunjung, satpam, atau pintu untuk berinteraksi.');
         return false;
     }
 
@@ -3296,34 +3268,12 @@ export function initCinema3D(container, config) {
         const cafeHits = raycaster.intersectObject(cafeGroup, true);
         if (cafeHits.length > 0 && cafeHits[0].distance < 5.5) {
             window.dispatchEvent(new CustomEvent('coms-3d-open-cafe'));
-            onZoneChange('Cafe & Concession: Pilih Popcorn atau Minuman');
             return;
         }
         const merchHits = raycaster.intersectObject(merchGroup, true);
         if (merchHits.length > 0 && merchHits[0].distance < 5.5) {
             window.dispatchEvent(new CustomEvent('coms-3d-open-merch'));
-            onZoneChange('Movie Merch: Pilih Baju, Gelang, Topi, atau Ganci');
             return;
-        }
-        const allSceneHits = raycaster.intersectObjects(scene.children, true);
-        if (allSceneHits.length > 0 && allSceneHits[0].distance < 5.2) {
-            const ud = allSceneHits[0].object.userData || {};
-            if (ud.npcObj) {
-                interactWithNpc(ud.npcObj);
-                return;
-            }
-            if (ud.chargeOutlet) {
-                toggleChargingPhone();
-                return;
-            }
-            if (ud.isHandDryer) {
-                onZoneChange('Mesin Pengering Tangan: Wuuuush! Tangan Anda sudah kering.');
-                return;
-            }
-            if (ud.sittableSpot) {
-                sitOnSpot(ud.sittableSpot);
-                return;
-            }
         }
         const seatHits = raycaster.intersectObjects(mySeatMeshes, true);
         if (seatHits.length > 0 && seatHits[0].distance < 10) {
@@ -3331,7 +3281,9 @@ export function initCinema3D(container, config) {
             if (seatPos) {
                 tourActive = false;
                 tourWaypoints = [];
+                stopChargingPhone();
                 isSeated = true;
+                seatedOutletPos = null;
                 tweenTarget = {
                     x: seatPos.x,
                     y: seatPos.y,
@@ -3343,6 +3295,31 @@ export function initCinema3D(container, config) {
                     label: `POV Duduk — Kursi ${seatPos.seatCode}`,
                 };
                 onZoneChange(tweenTarget.label);
+                syncChargeStateUi();
+                return;
+            }
+        }
+        const objectHits = raycaster.intersectObjects(scene.children, true);
+        const interactiveHit = objectHits.find((hit) => {
+            const data = hit.object.userData || {};
+            return data.npcObj || data.sittableSpot || data.chargeOutlet || data.isHandDryer;
+        });
+        if (interactiveHit && interactiveHit.distance < 5.2) {
+            const data = interactiveHit.object.userData;
+            if (data.npcObj) {
+                interactWithNpc(data.npcObj);
+                return;
+            }
+            if (data.chargeOutlet) {
+                toggleChargingPhone();
+                return;
+            }
+            if (data.sittableSpot) {
+                sitOnSpot(data.sittableSpot);
+                return;
+            }
+            if (data.isHandDryer) {
+                onZoneChange('Mesin pengering tangan menyala. Tangan Anda sudah kering!');
                 return;
             }
         }
@@ -3425,7 +3402,7 @@ export function initCinema3D(container, config) {
         if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
             tourActive = false;
             tweenTarget = null;
-            isSeated = false;
+            standUpFromSeat();
             keys[code] = true;
         }
         if (code === 'KeyE') {
@@ -3491,7 +3468,11 @@ export function initCinema3D(container, config) {
             }
         });
         const nearLoketForProx = Math.hypot(camera.position.x - (-10.6), camera.position.z - 11.4) < 3.6;
+        const nearMerchForProx = Math.hypot(camera.position.x + 6.8, camera.position.z - 9.3) < 3.3;
         const nearCafeForProx = Math.hypot(camera.position.x - (-10.6), camera.position.z - 16.9) < 3.6;
+        const nearestNpcForProx = getNearestNpc();
+        const nearestSpotForProx = getNearestSittable();
+        const nearDryerForProx = getNearestHandDryer();
         const inAudForProx =
             camera.position.x >= audStartX - 0.8 &&
             camera.position.x <= audStartX + audWidth + 0.8 &&
@@ -3515,14 +3496,34 @@ export function initCinema3D(container, config) {
                 label: hasTicketFromCashier ? 'Lihat Tiket Saya' : 'Tanya Tiket ke Kasir',
                 type: 'cashier',
             };
+        } else if (nearMerchForProx) {
+            proxKey = 'merch';
+            proxPayload = { near: true, isOpen: false, label: 'Pilih Movie Merch', type: 'merch' };
         } else if (nearCafeForProx) {
-            proxKey = `cafe:${hasPopcorn}:${holdingPopcorn}`;
+            proxKey = 'cafe';
             proxPayload = {
                 near: true,
-                isOpen: holdingPopcorn,
-                label: hasPopcorn ? (holdingPopcorn ? 'Simpan Popcorn' : 'Pegang Popcorn') : 'Beli Popcorn di Kasir F&B',
+                isOpen: false,
+                label: 'Pilih Popcorn atau Minuman',
                 type: 'cafe',
             };
+        } else if (isSeated && seatedOutletPos) {
+            proxKey = `charger:${isChargingPhone}`;
+            proxPayload = {
+                near: true,
+                isOpen: isChargingPhone,
+                label: isChargingPhone ? 'Cabut Kabel Cas' : 'Colok Kabel Cas',
+                type: 'charger',
+            };
+        } else if (nearestNpcForProx) {
+            proxKey = `npc:${nearestNpcForProx.label}:${nearestNpcForProx.group.position.x.toFixed(1)}:${nearestNpcForProx.group.position.z.toFixed(1)}`;
+            proxPayload = { near: true, isOpen: false, label: `Bicara dengan ${nearestNpcForProx.label}`, type: 'npc' };
+        } else if (nearestSpotForProx) {
+            proxKey = `seat:${nearestSpotForProx.label}:${nearestSpotForProx.x}:${nearestSpotForProx.z}`;
+            proxPayload = { near: true, isOpen: false, label: `Duduk di ${nearestSpotForProx.label}`, type: 'seat' };
+        } else if (nearDryerForProx) {
+            proxKey = 'dryer';
+            proxPayload = { near: true, isOpen: false, label: 'Gunakan Pengering Tangan', type: 'dryer' };
         } else if (inAudForProx && tmdbScreenState.primaryTrailerKey) {
             proxKey = `screen:${tmdbScreenState.isTrailerPlaying}`;
             proxPayload = {
@@ -3554,9 +3555,25 @@ export function initCinema3D(container, config) {
             const swing = Math.sin(t * 5 + w.phase) * 0.35;
             w.legL.rotation.x = swing;
             w.legR.rotation.x = -swing;
-            w.armL.rotation.x = -swing * 0.7;
-            w.armR.rotation.x = swing * 0.7;
+            if (w.holdArm !== 'left') {
+                w.armL.rotation.x = -swing * 0.7;
+            }
+            if (w.holdArm !== 'right') {
+                w.armR.rotation.x = swing * 0.7;
+            }
         });
+
+        for (let index = activeBubbles.length - 1; index >= 0; index--) {
+            const npc = activeBubbles[index];
+            npc.bubbleTimer -= dt;
+            if (npc.bubbleTimer <= 0) {
+                npc.group.remove(npc.bubbleSprite);
+                npc.bubbleSprite.material.map?.dispose();
+                npc.bubbleSprite.material.dispose();
+                npc.bubbleSprite = null;
+                activeBubbles.splice(index, 1);
+            }
+        }
 
         if (tweenTarget) {
             const s = tweenTarget.speed || 0.06;
@@ -3599,6 +3616,9 @@ export function initCinema3D(container, config) {
                 inputForward /= inputMag;
                 inputStrafe /= inputMag;
             }
+            if (inputMag > 0.04 && isSeated) {
+                standUpFromSeat();
+            }
             if (inputForward !== 0) {
                 moveX += forwardX * speed * inputForward;
                 moveZ += forwardZ * speed * inputForward;
@@ -3633,6 +3653,18 @@ export function initCinema3D(container, config) {
         camera.rotation.y = yaw;
         camera.rotation.x = pitch;
 
+        if (isChargingPhone && chargingCable) {
+            const endpoint = camera.localToWorld(new THREE.Vector3(0, -0.28, -0.42));
+            const middle = seatedOutletPos.clone().lerp(endpoint, 0.5);
+            middle.y += 0.22;
+            const positions = chargingCable.geometry.attributes.position;
+            positions.setXYZ(0, seatedOutletPos.x, seatedOutletPos.y, seatedOutletPos.z);
+            positions.setXYZ(1, middle.x, middle.y, middle.z);
+            positions.setXYZ(2, endpoint.x, endpoint.y, endpoint.z);
+            positions.needsUpdate = true;
+            chargingCable.geometry.computeBoundingSphere();
+        }
+
         // Animasi memegang popcorn di tangan pemain
         const targetPopLift = holdingPopcorn ? 1 : 0;
         popcornLiftProgress += (targetPopLift - popcornLiftProgress) * 0.14;
@@ -3642,6 +3674,16 @@ export function initCinema3D(container, config) {
             handPopcornGroup.rotation.z = -0.12 + Math.sin(t * 2.2) * 0.025 * popcornLiftProgress;
         } else {
             handPopcornGroup.visible = false;
+        }
+
+        const targetDrinkLift = holdingDrink ? 1 : 0;
+        drinkLiftProgress += (targetDrinkLift - drinkLiftProgress) * 0.14;
+        if (drinkLiftProgress > 0.01) {
+            handDrinkGroup.visible = true;
+            handDrinkGroup.position.y = -0.78 + drinkLiftProgress * 0.46 + Math.sin(t * 2.4) * 0.008 * drinkLiftProgress;
+            handDrinkGroup.rotation.z = 0.12 + Math.sin(t * 2.1) * 0.02 * drinkLiftProgress;
+        } else {
+            handDrinkGroup.visible = false;
         }
 
         renderer.render(scene, camera);
@@ -3677,7 +3719,7 @@ export function initCinema3D(container, config) {
             if (active) {
                 tourActive = false;
                 tweenTarget = null;
-                isSeated = false;
+                standUpFromSeat();
             }
             keys[code] = active;
         },
@@ -3685,7 +3727,7 @@ export function initCinema3D(container, config) {
             if (Math.hypot(x, y) > 0.04) {
                 tourActive = false;
                 tweenTarget = null;
-                isSeated = false;
+                standUpFromSeat();
             }
             analogX = Math.max(-1, Math.min(1, x));
             analogY = Math.max(-1, Math.min(1, y));
@@ -3693,6 +3735,22 @@ export function initCinema3D(container, config) {
         toggleDoor: () => toggleNearestOrClickedToiletDoor(null, true),
         interact: () => interactNearest(),
         togglePopcorn: () => togglePopcornHand(),
+        toggleDrink: () => toggleDrinkHand(),
+        toggleChargingPhone: () => toggleChargingPhone(),
+        buyMerch: (key) => buyMerch(key),
+        inspectMerch: (key, host) => inspectMerch(key, host),
+        buyPopcorn: () => buyPopcornFromCafe(),
+        buyDrink: () => buyDrinkFromCafe(),
+        closeInspector: () => {
+            if (merchInspector.animId) {
+                cancelAnimationFrame(merchInspector.animId);
+            }
+            merchInspector.renderer?.dispose();
+            merchInspector.renderer = null;
+            merchInspector.scene = null;
+            merchInspector.mesh = null;
+            merchInspector.host = null;
+        },
         playTrailer: () => toggleScreenTrailer(true),
         stopTrailer: () => stopScreenTrailer(),
         resize: onResize,
