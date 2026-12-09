@@ -31,7 +31,7 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-7 pb-12 sm:pt-10 sm:pb-16 md:py-16 relative">
                 <div class="grid md:grid-cols-[1fr,260px] lg:grid-cols-[1fr,300px] gap-6 md:gap-8 items-center">
                     {{-- Left Info --}}
-                    <div class="space-y-3.5 sm:space-y-4">
+                    <div class="space-y-3.5 sm:space-y-4 min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
                             @if(in_array($hero->id, $todayIds))
                             <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.25em] px-2.5 sm:px-3 py-1 rounded-full bg-successx text-black animate-pulse">
@@ -134,11 +134,11 @@
 </section>
 
 {{-- ============ QUICK BAR: CARI FILM & LACAK TIKET ============ --}}
-<div class="max-w-7xl mx-auto px-4 sm:px-6">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 w-full">
     <section class="-mt-6 relative z-20 lux-card p-4 sm:p-5 bg-[#141418]/95 backdrop-blur-xl border-borderdark shadow-2xl">
         <div class="grid lg:grid-cols-[1fr,auto,1fr] gap-4 items-center">
             {{-- Filter Film --}}
-            <div class="relative">
+            <div class="relative min-w-0">
                 <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id" class="scroll-smooth overflow-x-hidden">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,7 +7,7 @@
     @vite(['resources/css/app.css'])
     @stack('styles')
 </head>
-<body class="bg-base text-primarytext min-h-screen flex flex-col selection:bg-gold selection:text-black" style="background: radial-gradient(ellipse at top, #1A1920 0%, #0B0B0D 55%);">
+<body class="bg-base text-primarytext min-h-screen flex flex-col overflow-x-hidden selection:bg-gold selection:text-black" style="background: radial-gradient(ellipse at top, #1A1920 0%, #0B0B0D 55%);">
 
 {{-- ============ NAVBAR ============ --}}
 <header class="sticky top-0 z-40 border-b border-borderdark/80 bg-[#0B0B0D]/85 backdrop-blur-xl print:hidden">
@@ -118,7 +118,7 @@
 </header>
 
 {{-- ============ KONTEN ============ --}}
-<main class="flex-1">
+<main class="flex-1 w-full overflow-x-hidden">
     @yield('content')
 </main>
 
