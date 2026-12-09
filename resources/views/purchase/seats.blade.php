@@ -43,7 +43,7 @@
 
     <div class="grid lg:grid-cols-[1fr,340px] gap-6 items-start">
         {{-- ============ PETA KURSI ============ --}}
-        <div class="lux-card p-5 sm:p-7">
+        <div class="lux-card p-4 sm:p-7 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <div>
                     <h2 class="font-bold text-lg">Pilih Kursi Anda</h2>
@@ -61,34 +61,36 @@
             <div class="mx-auto w-3/4 h-1.5 bg-gradient-to-r from-transparent via-gold to-transparent rounded-full mb-1"></div>
             <p class="text-center text-[10px] tracking-[0.4em] text-muted mb-6">LAYAR</p>
 
-            <div class="space-y-1.5 flex flex-col items-center overflow-x-auto pb-2">
-                @forelse($seatGroups as $row => $seats)
-                    @php $halfIdx = (int) ceil($seats->count() / 2); @endphp
-                    <div class="flex items-center gap-1">
-                        <span class="w-5 text-xs font-bold text-gold">{{ $row }}</span>
-                        @foreach($seats->values() as $sIdx => $seat)
-                            @if($sIdx === $halfIdx)
-                                <span class="w-4 sm:w-7 shrink-0" aria-hidden="true"></span>
-                            @endif
-                            @php
-                                $isSold = in_array($seat->id, $soldSeatIds);
-                                $isPending = ! $isSold && in_array($seat->seat_code, $pendingCodes);
-                            @endphp
-                            <button type="button"
-                                    class="seat-btn w-7 h-7 sm:w-8 sm:h-8 rounded text-[10px] sm:text-[11px] font-bold transition"
-                                    data-seat-id="{{ $seat->id }}"
-                                    data-seat-code="{{ $seat->seat_code }}"
-                                    data-state="{{ $isSold ? 'sold' : ($isPending ? 'pending' : 'available') }}"
-                                    {{ ($isSold || $isPending) ? 'disabled' : '' }}
-                                    title="{{ $seat->seat_code }}{{ $isSold ? ' — terjual' : ($isPending ? ' — sedang diproses' : '') }}">
-                                {{ $seat->seat_number }}
-                            </button>
-                        @endforeach
-                        <span class="w-5 text-right text-xs font-bold text-gold">{{ $row }}</span>
-                    </div>
-                @empty
-                    <p class="text-sm text-muted py-6">Studio ini belum memiliki kursi.</p>
-                @endforelse
+            <div class="w-full overflow-x-auto pb-2 hide-scrollbar">
+                <div class="w-max mx-auto space-y-1.5">
+                    @forelse($seatGroups as $row => $seats)
+                        @php $halfIdx = (int) ceil($seats->count() / 2); @endphp
+                        <div class="flex items-center gap-1">
+                            <span class="w-5 shrink-0 text-xs font-bold text-gold">{{ $row }}</span>
+                            @foreach($seats->values() as $sIdx => $seat)
+                                @if($sIdx === $halfIdx)
+                                    <span class="w-4 sm:w-7 shrink-0" aria-hidden="true"></span>
+                                @endif
+                                @php
+                                    $isSold = in_array($seat->id, $soldSeatIds);
+                                    $isPending = ! $isSold && in_array($seat->seat_code, $pendingCodes);
+                                @endphp
+                                <button type="button"
+                                        class="seat-btn shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded text-[10px] sm:text-[11px] font-bold transition"
+                                        data-seat-id="{{ $seat->id }}"
+                                        data-seat-code="{{ $seat->seat_code }}"
+                                        data-state="{{ $isSold ? 'sold' : ($isPending ? 'pending' : 'available') }}"
+                                        {{ ($isSold || $isPending) ? 'disabled' : '' }}
+                                        title="{{ $seat->seat_code }}{{ $isSold ? ' — terjual' : ($isPending ? ' — sedang diproses' : '') }}">
+                                    {{ $seat->seat_number }}
+                                </button>
+                            @endforeach
+                            <span class="w-5 shrink-0 text-right text-xs font-bold text-gold">{{ $row }}</span>
+                        </div>
+                    @empty
+                        <p class="text-sm text-muted py-6">Studio ini belum memiliki kursi.</p>
+                    @endforelse
+                </div>
             </div>
         </div>
 
@@ -126,7 +128,7 @@
             </form>
 
             <p class="text-[11px] text-muted mt-3 leading-relaxed">
-                Kursi ditahan <b class="text-secondarytext">15 menit</b> selama proses pembayaran sandbox (QRIS, GoPay, DANA, atau Virtual Account bank).
+                Kursi ditahan <b class="text-secondarytext">10 menit</b> selama proses pembayaran sandbox (QRIS, GoPay, DANA, atau Virtual Account bank).
             </p>
             <a href="{{ route('guest.movie', $movie) }}" class="block text-center text-xs text-gold hover:underline mt-2">← Kembali ke jadwal tayang</a>
         </div>

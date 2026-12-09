@@ -294,7 +294,7 @@
             </span>
         </div>
 
-        <div id="coming-soon-grid" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 pl-5 pr-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-5 lg:gap-6 hide-scrollbar">
+        <div id="coming-soon-grid" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory pb-3 pl-3.5 pr-1 sm:pl-0 sm:pr-0 sm:pb-0 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-5 lg:gap-6 hide-scrollbar">
             @foreach($comingSoon as $idx => $m)
             <a href="{{ route('guest.movie', $m) }}"
                class="movie-card coming-soon-card group lux-card overflow-hidden flex flex-col shrink-0 w-[42vw] sm:w-auto snap-start hover:border-gold/50 hover:-translate-y-1 transition-all duration-300 {{ $idx >= 12 ? 'sm:hidden' : '' }}"
@@ -364,7 +364,7 @@
             <p class="text-sm text-muted mt-1 ml-3.5">Geser daftar studio, lalu klik salah satu untuk melihat detail kelasnya (VIP, Regular, IMAX, dll.)</p>
         </div>
 
-        <div class="flex gap-3.5 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 pl-6 pr-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 hide-scrollbar">
+        <div class="flex gap-3.5 overflow-x-auto snap-x snap-mandatory pb-3 pl-3.5 pr-1 sm:pl-0 sm:pr-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 hide-scrollbar">
             @foreach($studios as $studio)
             @php
                 $studioBg = match ($studio->studio_type) {

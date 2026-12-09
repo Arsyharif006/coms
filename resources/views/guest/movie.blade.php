@@ -110,11 +110,8 @@
                         @if(!$isSelectable) disabled aria-disabled="true" title="Pembelian hanya dibuka pada tanggal {{ $carbonDate->translatedFormat('d M Y') }}" @endif
                         class="date-tab shrink-0 px-4 py-3 rounded-xl border text-left transition min-w-[125px] {{ $isSelectable ? 'bg-gold text-black border-gold shadow-lg shadow-gold/15' : 'bg-card/50 border-borderdark/60 text-muted opacity-50 cursor-not-allowed' }}"
                         data-date="{{ $date }}">
-                    <p class="text-[10px] uppercase tracking-wider font-bold flex items-center justify-between gap-1.5 {{ $isSelectable ? 'text-black/75' : 'text-muted' }}">
-                        <span>{{ $isToday ? 'Hari Ini' : $carbonDate->translatedFormat('l') }}</span>
-                        @if(!$isSelectable)
-                        <span aria-hidden="true">🔒</span>
-                        @endif
+                    <p class="text-[10px] uppercase tracking-wider font-bold {{ $isSelectable ? 'text-black/75' : 'text-muted' }}">
+                        {{ $isToday ? 'Hari Ini' : $carbonDate->translatedFormat('l') }}
                     </p>
                     <p class="text-sm font-bold mt-0.5">{{ $carbonDate->translatedFormat('d M Y') }}</p>
                     <p class="text-[10px] mt-0.5 {{ $isSelectable ? 'text-black/75' : 'text-muted' }}">

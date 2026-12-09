@@ -21,8 +21,8 @@
     </div>
     @endif
 
-    {{-- ============ E-TICKET ============ --}}
-    <div class="lux-card overflow-hidden">
+    {{-- ============ E-TICKET (TAMPILAN LAYAR) ============ --}}
+    <div class="lux-card overflow-hidden print:hidden">
         <div class="bg-gradient-to-r from-gold/20 via-gold/10 to-transparent px-5 sm:px-7 py-5 border-b border-gold/30 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-light via-gold to-gold-dark flex items-center justify-center shadow-lg shadow-gold/20">
@@ -42,7 +42,7 @@
 
         <div class="p-5 sm:p-7 grid sm:grid-cols-[110px,1fr] gap-5">
             <img src="{{ $sale->showtime->movie->poster_url }}" alt="{{ $sale->showtime->movie->title }}"
-                 class="w-full sm:w-28 h-40 sm:h-40 object-cover rounded-lg border border-borderdark">
+                 class="w-44 sm:w-28 aspect-[2/3] mx-auto sm:mx-0 object-cover rounded-lg border border-borderdark">
 
             <div class="space-y-3">
                 <div>
@@ -105,10 +105,214 @@
 
     {{-- Aksi --}}
     <div class="flex flex-wrap gap-3 mt-6 print:hidden">
-        <button onclick="window.print()" class="btn-gold !py-3 !px-6">Cetak / Simpan PDF</button>
-        <a href="{{ route('purchase.my') }}" class="btn-dark !py-3 !px-6">Tiket Saya</a>
-        <a href="{{ route('guest.index', ['code' => $sale->transaction_code]) }}" class="btn-dark !py-3 !px-6">Cek Peta Kursi</a>
-        <a href="{{ route('guest.home') }}" class="btn-dark !py-3 !px-6">Beranda</a>
+        <button type="button" onclick="window.print()" class="btn-gold !py-3 !px-6">Cetak / Simpan PDF</button>
+    </div>
+
+    {{-- ============ FORMAT CETAK TIKET (SEPERTI ADMIN TIKET) ============ --}}
+    @php
+        $movieTitle = $sale->showtime->movie->title ?? '-';
+        $studioName = $sale->showtime->studio->name ?? '-';
+        preg_match('/\d+/', $studioName, $studioMatch);
+        $studioNumber = $studioMatch[0] ?? strtoupper(substr($studioName, 0, 2));
+        $showDate = $sale->showtime->showtime_date;
+        $dateShort = $showDate ? $showDate->format('D, d M') : '-';
+        $dateFull = $showDate ? $showDate->format('d M Y') : '-';
+        $startTime = $sale->showtime->start_time ? substr($sale->showtime->start_time, 0, 5) : '-';
+        $unitPrice = $sale->total_seats > 0 ? ($sale->total_amount / $sale->total_seats) : 0;
+
+        $printItems = $sale->details->count()
+            ? $sale->details->map(fn ($d) => [
+                'row' => $d->seat->row ?? preg_replace('/\d+/', '', $d->seat->seat_code ?? ''),
+                'num' => $d->seat->seat_number ?? preg_replace('/\D+/', '', $d->seat->seat_code ?? ''),
+                'price' => $d->price,
+                'ticket_code' => $d->ticket_code,
+            ])
+            : collect($sale->seats_snapshot ?? [])->map(fn ($code, $idx) => [
+                'row' => preg_replace('/\d+/', '', $code),
+                'num' => preg_replace('/\D+/', '', $code),
+                'price' => $unitPrice,
+                'ticket_code' => $sale->transaction_code . '-' . ($idx + 1),
+            ]);
+    @endphp
+
+    <div class="hidden print:block coms-admin-print-wrap">
+        @foreach($printItems as $item)
+        <div class="coms-admin-ticket">
+            {{-- Bagian Kiri (Sobekan Petugas) --}}
+            <div class="stub">
+                <div>
+                    <div class="stub-brand">COMS XXI</div>
+                    <div class="stub-title">{{ $movieTitle }}</div>
+                    <div>Date: <span class="bold">{{ $dateFull }}</span></div>
+                    <div>Time: <span class="bold">{{ $startTime }}</span></div>
+                    <div style="margin-top:3px;">Row: <span class="bold">{{ $item['row'] }}</span> &nbsp; Seat: <span class="bold">{{ $item['num'] }}</span></div>
+                    <div>Studio: <span class="bold">{{ $studioName }}</span></div>
+                    <div>Price: <span class="bold">Rp {{ number_format($item['price'], 0, ',', '.') }}</span></div>
+                    <div style="font-size:9px;margin-top:2px;">INCL. TAX</div>
+                </div>
+                <div class="code-line">
+                    <span>{{ $item['ticket_code'] }}</span>
+                </div>
+            </div>
+
+            {{-- Bagian Kanan (Tiket Penonton) --}}
+            <div class="main">
+                <div>
+                    <div class="main-brand">COMS CINEMA XXI</div>
+                    <div class="main-body">
+                        <div class="main-info">
+                            <div class="main-title">{{ $movieTitle }}</div>
+                            <div>DATE: <span class="bold">{{ $dateShort }}</span></div>
+                            <div>TIME: <span class="bold">{{ $startTime }}</span></div>
+                            <div style="margin-top:4px;font-size:13px;">
+                                ROW: <span class="bold">{{ $item['row'] }}</span> &nbsp;&nbsp; SEAT: <span class="bold">{{ $item['num'] }}</span>
+                            </div>
+                            <div style="margin-top:4px;">Price: <span class="bold">Rp {{ number_format($item['price'], 0, ',', '.') }}</span></div>
+                            <div style="font-size:10px;">INCL. TAX</div>
+                        </div>
+                        <div class="studio-num" title="{{ $studioName }}">{{ $studioNumber }}</div>
+                    </div>
+                </div>
+                <div class="code-line">
+                    <span>{{ $item['ticket_code'] }}</span>
+                    <span>{{ $sale->transaction_code }} • {{ strtoupper($sale->payment_method) }}</span>
+                </div>
+            </div>
+        </div>
+        @endforeach
     </div>
 </div>
 @endsection
+
+@push('styles')
+<style>
+    @media print {
+        html, body {
+            background: #FFFFFF !important;
+            color: #181818 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .coms-admin-print-wrap {
+            max-width: 560px;
+            margin: 0 auto;
+            display: flex !important;
+            flex-direction: column;
+            gap: 14px;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .coms-admin-ticket {
+            position: relative;
+            display: grid;
+            grid-template-columns: 34% 66%;
+            background: #F6F2EA !important;
+            color: #181818 !important;
+            border: 1px solid #999;
+            overflow: hidden;
+            page-break-inside: avoid;
+        }
+        .coms-admin-ticket::before {
+            content: "COMS XXI   COMS XXI   COMS XXI   COMS XXI\ACOMS XXI   COMS XXI   COMS XXI   COMS XXI\ACOMS XXI   COMS XXI   COMS XXI   COMS XXI\ACOMS XXI   COMS XXI   COMS XXI   COMS XXI\ACOMS XXI   COMS XXI   COMS XXI   COMS XXI";
+            white-space: pre;
+            position: absolute;
+            inset: -40px;
+            font-family: Georgia, serif;
+            font-style: italic;
+            font-size: 15px;
+            line-height: 2.2;
+            letter-spacing: 2px;
+            color: rgba(120, 108, 86, 0.11);
+            transform: rotate(-16deg);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .coms-admin-ticket .stub,
+        .coms-admin-ticket .main {
+            position: relative;
+            z-index: 1;
+        }
+        .coms-admin-ticket .stub {
+            padding: 14px 14px 12px;
+            border-right: 1.5px dashed #8B8375;
+            font-size: 10.5px;
+            line-height: 1.45;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .coms-admin-ticket .stub-brand {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-align: center;
+            border-bottom: 1px solid #BFB6A6;
+            padding-bottom: 5px;
+            margin-bottom: 7px;
+        }
+        .coms-admin-ticket .stub-title {
+            font-family: Arial, Helvetica, sans-serif;
+            font-weight: 800;
+            font-size: 11px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .coms-admin-ticket .main {
+            padding: 14px 18px 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .coms-admin-ticket .main-brand {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-align: center;
+            border-bottom: 1px solid #BFB6A6;
+            padding-bottom: 5px;
+            margin-bottom: 8px;
+        }
+        .coms-admin-ticket .main-body {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 10px;
+        }
+        .coms-admin-ticket .main-info {
+            font-size: 12px;
+            line-height: 1.55;
+            flex: 1;
+        }
+        .coms-admin-ticket .main-title {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 15px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            margin-bottom: 6px;
+        }
+        .coms-admin-ticket .studio-num {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 56px;
+            font-weight: 900;
+            line-height: 0.9;
+            color: #141414;
+            padding-left: 6px;
+        }
+        .coms-admin-ticket .code-line {
+            margin-top: 8px;
+            padding-top: 5px;
+            border-top: 1px dotted #BEB5A5;
+            font-size: 9.5px;
+            color: #444;
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .coms-admin-ticket .bold { font-weight: 700; }
+    }
+</style>
+@endpush
