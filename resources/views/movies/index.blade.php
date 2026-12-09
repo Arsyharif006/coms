@@ -9,7 +9,7 @@
         </select><button class="btn-dark">Filter</button></form>@if(auth()->user()->isAdmin())<a href="{{route('movies.create')}}" class="btn-gold">+ Tambah Film</a>@endif
 </div>
 <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">@forelse($movies as $m)<div class="lux-card overflow-hidden group">
-        <div class="h-64 overflow-hidden relative"><img src="{{$m->poster_url}}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500"><span class="absolute top-3 left-3 text-[11px] px-2 py-1 rounded font-bold {{ $m->status=='now_showing'?'bg-successx text-black':($m->status=='coming_soon'?'bg-gold text-black':'bg-elevated text-muted border border-borderdark')}}">{{$m->status_label}}</span><span class="absolute top-3 right-3 text-[11px] px-2 py-1 rounded bg-black/70 text-white">{{$m->age_rating}}</span></div>
+        <div class="h-64 overflow-hidden relative"><img src="{{$m->poster_url}}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500"><span class="absolute top-3 left-3 text-[11px] px-2.5 py-1 rounded font-bold shadow {{ $m->status=='now_showing' ? 'bg-successx text-black' : ($m->status=='coming_soon' ? 'bg-gold text-black' : 'bg-dangerx/90 text-white') }}">{{$m->status_label}}</span><span class="absolute top-3 right-3 text-[11px] px-2 py-1 rounded bg-black/75 text-white border border-white/15">{{$m->age_rating}}</span></div>
         <div class="p-4">
             <h3 class="font-semibold truncate">{{$m->title}}</h3>
             <p class="text-xs text-muted mt-1">{{$m->genre}} • {{$m->duration}} mnt</p>

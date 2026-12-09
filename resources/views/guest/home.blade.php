@@ -133,33 +133,17 @@
     @endif
 </section>
 
-{{-- ============ QUICK BAR: CARI FILM & LACAK TIKET ============ --}}
+{{-- ============ QUICK BAR: CARI FILM & GENRE ============ --}}
 <div class="max-w-7xl mx-auto px-4 sm:px-6 w-full">
     <section class="-mt-6 relative z-20 lux-card p-4 sm:p-5 bg-[#141418]/95 backdrop-blur-xl border-borderdark shadow-2xl">
-        <div class="grid lg:grid-cols-[1fr,auto,1fr] gap-4 items-center">
-            {{-- Filter Film --}}
-            <div class="relative min-w-0">
-                <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-                <input type="text" id="movie-search-input"
-                       placeholder="Cari judul film atau genre..."
-                       class="lux-input !pl-10 !py-2.5 bg-elevated/80">
-            </div>
-
-            <div class="hidden lg:block w-px h-8 bg-borderdark"></div>
-
-            {{-- Quick Cek Tiket --}}
-            <form method="GET" action="{{ route('guest.index') }}" class="flex flex-col sm:flex-row gap-2">
-                <div class="relative flex-1">
-                    <svg class="w-4 h-4 text-gold absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
-                    </svg>
-                    <input type="text" name="code" placeholder="Kode struk: TRX-..."
-                           class="lux-input !pl-10 !py-2.5 text-xs sm:text-sm font-mono uppercase bg-elevated/80" autocomplete="off" spellcheck="false">
-                </div>
-                <button type="submit" class="btn-gold w-full sm:w-auto !py-2.5 !px-5 text-xs sm:text-sm shrink-0">Cek Kursi</button>
-            </form>
+        {{-- Filter Film --}}
+        <div class="relative min-w-0">
+            <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input type="text" id="movie-search-input"
+                   placeholder="Cari judul film atau genre..."
+                   class="lux-input !pl-10 !py-2.5 bg-elevated/80">
         </div>
 
         {{-- Genre Pills --}}
