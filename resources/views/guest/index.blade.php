@@ -546,7 +546,7 @@
         const analogBase = document.getElementById('mobile-3d-analog');
         const analogKnob = document.getElementById('mobile-3d-knob');
         const btnInteract = document.getElementById('btn-3d-interact');
-        const isTouchMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+        const isTouchMobile = navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 1024;
         let cssFullscreenActive = false;
 
         const cinemaConfig = @json($cinemaConfigData);
@@ -619,7 +619,7 @@
         document.addEventListener('webkitfullscreenchange', onFsChange);
 
         window.addEventListener('coms-3d-trailer-start', async () => {
-            if (isTouchMobile && document.fullscreenElement) {
+            if (document.fullscreenElement) {
                 cssFullscreenActive = true;
                 try { await document.exitFullscreen(); } catch (_) {}
                 applyFullscreenUi(true);

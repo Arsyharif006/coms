@@ -155,7 +155,8 @@ export function initCinema3D(container, config) {
     cssRenderer.domElement.style.width = '100%';
     cssRenderer.domElement.style.height = '100%';
     cssRenderer.domElement.style.pointerEvents = 'none';
-    cssRenderer.domElement.style.display = 'none';
+    cssRenderer.domElement.style.visibility = 'hidden';
+    cssRenderer.domElement.style.opacity = '0';
     container.appendChild(cssRenderer.domElement);
 
     // =========================================================
@@ -1584,7 +1585,9 @@ export function initCinema3D(container, config) {
             tmdbScreenState.cssObj = null;
             tmdbScreenState.iframeEl = null;
         }
-        cssRenderer.domElement.style.display = 'none';
+        cssRenderer.domElement.style.visibility = 'hidden';
+        cssRenderer.domElement.style.opacity = '0';
+        cssRenderer.domElement.style.pointerEvents = 'none';
         auditoriumLight.intensity = 2.6;
     }
 
@@ -1594,27 +1597,28 @@ export function initCinema3D(container, config) {
         stopScreenTrailer();
 
         const wrapper = document.createElement('div');
-        wrapper.style.width = '1280px';
-        wrapper.style.height = '540px';
+        wrapper.style.width = '640px';
+        wrapper.style.height = '270px';
         wrapper.style.backgroundColor = '#000';
         wrapper.style.overflow = 'hidden';
-        wrapper.style.pointerEvents = 'none';
+        wrapper.style.pointerEvents = 'auto';
 
         const iframe = document.createElement('iframe');
         iframe.style.width = '100%';
         iframe.style.height = '100%';
         iframe.style.border = '0';
-        iframe.style.pointerEvents = 'none';
+        iframe.style.pointerEvents = 'auto';
         iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
         iframe.allowFullscreen = true;
-        iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(key)}?autoplay=1&rel=0&playsinline=1&modestbranding=1`;
+        const originParam = encodeURIComponent(window.location.origin);
+        iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(key)}?autoplay=1&rel=0&playsinline=1&modestbranding=1&enablejsapi=1&origin=${originParam}`;
         wrapper.appendChild(iframe);
 
         const cssObj = new CSS3DObject(wrapper);
         cssObj.position.set(audCenterX, 5.3, audFrontZ - 0.34);
         cssObj.rotation.y = Math.PI;
-        cssObj.scale.set(screenW / 1280, screenH / 540, 1);
+        cssObj.scale.set(screenW / 640, screenH / 270, 1);
         cssScene.add(cssObj);
 
         tmdbScreenState.cssObj = cssObj;
@@ -2701,12 +2705,16 @@ export function initCinema3D(container, config) {
             camera.position.z <= audFrontZ - 0.1;
 
         if (tmdbScreenState.isTrailerPlaying && inAudForScreen) {
-            if (cssRenderer.domElement.style.display !== 'block') {
-                cssRenderer.domElement.style.display = 'block';
+            if (cssRenderer.domElement.style.visibility !== 'visible') {
+                cssRenderer.domElement.style.visibility = 'visible';
+                cssRenderer.domElement.style.opacity = '1';
+                cssRenderer.domElement.style.pointerEvents = 'auto';
             }
             cssRenderer.render(cssScene, camera);
-        } else if (cssRenderer.domElement.style.display !== 'none') {
-            cssRenderer.domElement.style.display = 'none';
+        } else if (cssRenderer.domElement.style.visibility !== 'hidden') {
+            cssRenderer.domElement.style.visibility = 'hidden';
+            cssRenderer.domElement.style.opacity = '0';
+            cssRenderer.domElement.style.pointerEvents = 'none';
         }
     }
 
