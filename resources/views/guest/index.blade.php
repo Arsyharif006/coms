@@ -209,9 +209,29 @@
 
             {{-- WRAPPER TUR 3D FIRST-PERSON --}}
             <div id="seat-map-3d" class="hidden space-y-3 sm:space-y-4">
+                <style>
+                    /* Mode fullscreen: sembunyikan bar menu (Tur Otomatis / Trailer / FPS) & HUD zona */
+                    #cinema-3d-stage.menu-hidden #cinema-3d-toolbar,
+                    #cinema-3d-stage.menu-hidden #cinema-3d-zone-hud { display: none; }
+
+                    /* Tombol buka/tutup menu hanya tampil saat fullscreen */
+                    #btn-3d-menu { display: none; }
+                    #cinema-3d-stage.fs-active #btn-3d-menu { display: flex; }
+
+                    /* Saat menonton trailer: hanya 1 tombol icon (Berhenti Menonton) */
+                    #btn-3d-stop-trailer { display: none; }
+                    #cinema-3d-stage.watching #cinema-3d-toolbar,
+                    #cinema-3d-stage.watching #cinema-3d-zone-hud,
+                    #cinema-3d-stage.watching #btn-3d-exit-fs,
+                    #cinema-3d-stage.watching #btn-3d-menu,
+                    #cinema-3d-stage.watching #mobile-3d-controls,
+                    #cinema-3d-stage.watching #cinema-3d-crosshair,
+                    #cinema-3d-stage.watching #ticket-3d-modal { display: none !important; }
+                    #cinema-3d-stage.watching #btn-3d-stop-trailer { display: flex; }
+                </style>
                 <div id="cinema-3d-stage" class="flex flex-col gap-3 bg-card rounded-xl">
                     {{-- Kontrol Tur, Trailer, Mode FPS & Fullscreen --}}
-                    <div class="flex flex-wrap items-center justify-between gap-2 bg-elevated/80 border border-borderdark rounded-xl p-2.5 sm:p-3">
+                    <div id="cinema-3d-toolbar" class="flex flex-wrap items-center justify-between gap-2 bg-elevated/80 border border-borderdark rounded-xl p-2.5 sm:p-3">
                         <div class="flex items-center gap-1.5">
                             <button type="button" onclick="window.comsCinema3D?.startAutoTour()"
                                     class="px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-gold text-black hover:bg-gold-dark transition shrink-0">
@@ -244,7 +264,7 @@
                         <div id="cinema-3d-canvas" class="w-full h-[360px] sm:h-[520px] cursor-grab active:cursor-grabbing touch-none"></div>
 
                         {{-- Zone HUD --}}
-                        <div class="absolute top-3 left-3 pointer-events-none">
+                        <div id="cinema-3d-zone-hud" class="absolute top-3 left-3 pointer-events-none">
                             <span id="cinema-3d-zone" class="text-[10px] sm:text-[11px] font-semibold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-black/75 border border-gold/30 text-gold backdrop-blur-md">
                                 Lobby &amp; Loket Tiket
                             </span>
@@ -256,8 +276,24 @@
                             ✕ Keluar Fullscreen
                         </button>
 
+                        {{-- Tombol Buka/Tutup Menu kontrol (hanya tampil di fullscreen) --}}
+                        <button type="button" id="btn-3d-menu" aria-label="Buka / Sembunyikan Menu" title="Buka / Sembunyikan Menu"
+                                class="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-10 h-10 rounded-full items-center justify-center bg-black/75 border border-gold/40 text-gold backdrop-blur-md active:scale-95 transition select-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 pointer-events-none">
+                                <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>
+                            </svg>
+                        </button>
+
+                        {{-- Tombol Berhenti Menonton (satu-satunya tombol saat trailer diputar) --}}
+                        <button type="button" id="btn-3d-stop-trailer" aria-label="Berhenti Menonton" title="Berhenti Menonton"
+                                class="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 w-14 h-14 rounded-full items-center justify-center bg-black/85 border-2 border-gold text-gold backdrop-blur-md shadow-xl active:scale-95 transition select-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6 pointer-events-none">
+                                <rect x="6" y="6" width="12" height="12" rx="2"/>
+                            </svg>
+                        </button>
+
                         {{-- Crosshair --}}
-                        <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+                        <div id="cinema-3d-crosshair" class="absolute inset-0 pointer-events-none flex items-center justify-center">
                             <span class="w-1.5 h-1.5 rounded-full bg-gold/70 ring-2 ring-black/40"></span>
                         </div>
 
@@ -638,6 +674,9 @@
             stage3d.classList.toggle('p-2', active);
             stage3d.classList.toggle('bg-[#070709]', active);
             stage3d.classList.toggle('overflow-hidden', active);
+            // Fullscreen: sembunyikan bar menu (Tur Otomatis / Trailer / FPS) & HUD agar fokus
+            stage3d.classList.toggle('fs-active', active);
+            stage3d.classList.toggle('menu-hidden', active);
             canvasHost.classList.toggle('h-[360px]', !active);
             canvasHost.classList.toggle('sm:h-[520px]', !active);
             canvasHost.classList.toggle('h-full', active);
@@ -647,11 +686,30 @@
             setTimeout(() => window.comsCinema3D?.resize(), 360);
         }
 
+        // Tombol buka/tutup menu kontrol di layar (fullscreen)
+        document.getElementById('btn-3d-menu')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!stage3d) return;
+            stage3d.classList.toggle('menu-hidden');
+            setTimeout(() => window.comsCinema3D?.resize(), 60);
+        });
+
+        // Tombol berhenti menonton (icon stop) — satu-satunya tombol saat trailer diputar
+        document.getElementById('btn-3d-stop-trailer')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            window.comsCinema3D?.stopTrailer();
+        });
+
         async function enterFullscreenLandscape() {
             if (!stage3d) return;
             cssFullscreenActive = true;
+            // Saat trailer sedang diputar, native fullscreen membuat video CSS3D freeze
+            // (compositor native fullscreen menghentikan iframe cross-origin) → pakai CSS fullscreen saja
+            const watchingTrailer = stage3d.classList.contains('watching');
             // Di perangkat mobile, gunakan CSS fullscreen agar iframe YouTube CSS3D tidak stall oleh compositor native fullscreen
-            if (!isTouchMobile) {
+            if (!isTouchMobile && !watchingTrailer) {
                 try {
                     if (stage3d.requestFullscreen) {
                         await stage3d.requestFullscreen();
@@ -868,9 +926,14 @@
 
         window.addEventListener('coms-3d-ticket-received', () => {
             btnTicket3d?.classList.remove('hidden');
+            // Saat fullscreen, jangan buka popup tiket agar tidak mengganggu fokus
+            if (stage3d?.classList.contains('fs-active')) return;
             openTicketMapPopup();
         });
-        window.addEventListener('coms-3d-open-ticket', openTicketMapPopup);
+        window.addEventListener('coms-3d-open-ticket', () => {
+            if (stage3d?.classList.contains('watching')) return;
+            openTicketMapPopup();
+        });
 
         btnTicket3d?.addEventListener('click', (e) => {
             e.preventDefault();
@@ -915,17 +978,13 @@
             syncPopcornBtn(Boolean(holding));
         });
 
-        // Mode Fokus Layar 3D: sembunyikan semua tombol kontrol saat trailer diputar di layar 3D (hanya klik layar untuk berhenti)
-        const toolbar3d = stage3d?.firstElementChild;
+        // Mode Fokus Layar 3D: saat trailer diputar, sembunyikan semua tombol kontrol
+        // (CSS .watching menyisakan hanya 1 tombol icon: Berhenti Menonton)
         window.addEventListener('coms-3d-trailer-focus', (e) => {
             const playing = Boolean(e.detail?.playing);
-            mobileControls?.classList.toggle('hidden', playing);
-            toolbar3d?.classList.toggle('pointer-events-none', playing);
-            toolbar3d?.classList.toggle('opacity-30', playing);
-            if (btnExitFs) {
-                btnExitFs.classList.toggle('pointer-events-none', playing);
-                btnExitFs.classList.toggle('opacity-0', playing);
-            }
+            stage3d?.classList.toggle('watching', playing);
+            if (playing) closeTicketMapPopup();
+            setTimeout(() => window.comsCinema3D?.resize(), 80);
         });
 
         btn2d?.addEventListener('click', () => setMode('2d'));
