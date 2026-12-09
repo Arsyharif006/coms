@@ -218,7 +218,7 @@ export function initCinema3D(container, config) {
     );
     phoneScreen.position.z = 0.014;
     handPhoneChargeGroup.add(phoneScreen);
-    handPhoneChargeGroup.position.set(0.31, -0.28, -0.42);
+    handPhoneChargeGroup.position.set(0.31, -0.78, -0.52);
     handPhoneChargeGroup.rotation.set(-0.42, 0.08, 0);
     handPhoneChargeGroup.visible = false;
     camera.add(handPhoneChargeGroup);
@@ -470,19 +470,19 @@ export function initCinema3D(container, config) {
 
         const outlet = new THREE.Group();
         outlet.position.set(1.56, 0.55, -0.15);
-        const outletPlate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.04), new THREE.MeshStandardMaterial({ color: 0xe5e7eb }));
+        const outletPlate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.05), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
         outlet.add(outletPlate);
-        [-0.025, 0.025].forEach((socketX) => {
+        [-0.04, 0.04].forEach((socketX) => {
             const socketHole = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.012, 0.012, 0.035, 8),
+                new THREE.CylinderGeometry(0.018, 0.018, 0.045, 8),
                 new THREE.MeshBasicMaterial({ color: 0x111111 })
             );
             socketHole.rotation.x = Math.PI / 2;
-            socketHole.position.set(socketX, 0, 0.025);
+            socketHole.position.set(socketX, 0, 0.03);
             outlet.add(socketHole);
         });
-        const outletLed = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), new THREE.MeshBasicMaterial({ color: 0x3faf83 }));
-        outletLed.position.set(0, 0.045, 0.03);
+        const outletLed = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+        outletLed.position.set(0, 0.06, 0.035);
         outlet.add(outletLed);
         outlet.traverse((child) => { child.userData.chargeOutlet = true; });
         grp.add(outlet);
@@ -1112,17 +1112,17 @@ export function initCinema3D(container, config) {
     const ottomanOutlet = new THREE.Group();
     ottomanOutlet.position.set(6.9, 0.5, 19.4);
     const ottomanOutletPlate = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 0.16, 0.04),
+        new THREE.BoxGeometry(0.24, 0.2, 0.05),
         new THREE.MeshStandardMaterial({ color: 0xe5e7eb })
     );
     ottomanOutlet.add(ottomanOutletPlate);
-    [-0.025, 0.025].forEach((socketX) => {
+    [-0.04, 0.04].forEach((socketX) => {
         const socketHole = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.012, 0.012, 0.035, 8),
+            new THREE.CylinderGeometry(0.018, 0.018, 0.045, 8),
             new THREE.MeshBasicMaterial({ color: 0x111111 })
         );
         socketHole.rotation.x = Math.PI / 2;
-        socketHole.position.set(socketX, 0, 0.025);
+        socketHole.position.set(socketX, 0, 0.03);
         ottomanOutlet.add(socketHole);
     });
     ottomanOutlet.traverse((child) => { child.userData.chargeOutlet = true; });
@@ -1629,9 +1629,6 @@ export function initCinema3D(container, config) {
         addWall(roomW, 3.6, 0.25, roomCenterX, 1.8, -16.25, tileWallMat, true); // Front wall
         addWall(roomW, 3.6, 0.25, roomCenterX, 1.8, -22.45, tileWallMat, true); // Back wall
         addWall(0.25, 3.6, roomD, roomFarX, 1.8, roomCenterZ, tileWallMat, true); // Outer wall
-        if (isMen) {
-            addWall(0.25, 3.6, roomD, 0, 1.8, roomCenterZ, tileWallMat, true);
-        }
 
         const rLight = new THREE.PointLight(0xe0f2fe, 3.2, 16, 1.15);
         rLight.position.set(roomCenterX, 3.2, roomCenterZ);
@@ -2801,6 +2798,7 @@ export function initCinema3D(container, config) {
     let seatedCollider = null;
     let seatedOutletPos = null;
     let isChargingPhone = false;
+    let phoneLiftProgress = 0;
     let chargingCable = null;
 
     function syncChargeStateUi() {
@@ -2814,7 +2812,6 @@ export function initCinema3D(container, config) {
             return;
         }
         isChargingPhone = false;
-        handPhoneChargeGroup.visible = false;
         if (chargingCable) {
             scene.remove(chargingCable);
             chargingCable.geometry.dispose();
@@ -2848,7 +2845,6 @@ export function initCinema3D(container, config) {
             return false;
         }
         isChargingPhone = true;
-        handPhoneChargeGroup.visible = true;
         chargingCable = new THREE.Line(
             new THREE.BufferGeometry().setFromPoints([seatedOutletPos.clone(), seatedOutletPos.clone(), seatedOutletPos.clone()]),
             new THREE.LineBasicMaterial({ color: 0x111827, linewidth: 2 })
@@ -2993,7 +2989,7 @@ export function initCinema3D(container, config) {
 
     let hasTicketFromCashier = false;
     function talkToCashier() {
-        const greeting = `Nih tiketnya buat ${movieTitle}, ya. Selamat nonton!`;
+        const greeting = `Nih tiket ${movieTitle}-nya, selamat nonton ya!`;
         showNpcBubble(cashierTicketNpc, greeting);
         if (!hasTicketFromCashier) {
             hasTicketFromCashier = true;
@@ -3017,7 +3013,7 @@ export function initCinema3D(container, config) {
     function buyPopcornFromCafe() {
         hasPopcorn = true;
         holdingPopcorn = true;
-        const greeting = 'Nih popcorn karamelnya, masih hangat. Selamat nonton!';
+        const greeting = 'Popcorn karamelnya, nih. Masih anget!';
         showNpcBubble(cashierCafeNpc, greeting);
         onZoneChange(`Kasir F&B: "${greeting}"`);
         window.dispatchEvent(new CustomEvent('coms-3d-popcorn-received', { detail: { holding: holdingPopcorn } }));
@@ -3027,7 +3023,7 @@ export function initCinema3D(container, config) {
     function buyDrinkFromCafe() {
         hasDrink = true;
         holdingDrink = true;
-        const greeting = 'Ini minumannya, dingin nih. Selamat nonton!';
+        const greeting = 'Minumannya dingin, nih. Selamat nonton ya!';
         showNpcBubble(cashierCafeNpc, greeting);
         onZoneChange(`Kasir F&B: "${greeting}"`);
         window.dispatchEvent(new CustomEvent('coms-3d-drink-received', { detail: { holding: holdingDrink } }));
@@ -3172,25 +3168,25 @@ export function initCinema3D(container, config) {
         const movie = movieTitle || 'film favorit';
         const replies = npc.role === 'guard'
             ? [
-                `Hai! Studio ${targetStudioName} lewat lorong sana, ya.`,
-                'Santai, barangnya jangan sampai ketinggalan, ya.',
-                'Toiletnya di ujung koridor. Selamat nonton!',
-                'Tiketnya udah siap? Studio ada di sepanjang lorong.',
+                'Mau ke studio? Lewat koridor sana, ya.',
+                'Barangnya jangan ketinggalan, ya.',
+                'Toiletnya di ujung sana, tuh.',
+                'Tiket udah ada? Studionya di lorong, ya.',
             ]
             : npc.role === 'couple_seat' || npc.role === 'couple_walk'
                 ? [
-                    `Kami mau nonton ${movie} berdua nih!`,
-                    `Dia ngajak nonton ${movie}, katanya seru banget.`,
-                    'Habis ini mau beli popcorn dulu. Kamu juga?',
-                    'Akhirnya film ini tayang juga!',
+                    `Kita mau nonton ${movie} nih.`,
+                    `Dia ngajak nonton ${movie}, katanya bagus.`,
+                    'Mau beli popcorn dulu, nih.',
+                    'Akhirnya jadi nonton juga!',
                 ]
                 : [
-                    `Aku mau nonton ${movie}. Kamu nonton apa nih?`,
-                    `Aku datang bareng teman, mau nonton ${movie}. Kamu sama siapa?`,
-                    'Lagi nunggu jam tayang. Sofanya enak buat santai.',
-                    'Tadi lihat Movie Merch, topinya lucu-lucu!',
-                    'Aku nonton bareng keluarga. Kamu datang sama siapa?',
-                    `Katanya ${movie} seru banget, nih.`,
+                    `Aku mau nonton ${movie}, nih. Kamu film apa?`,
+                    `Nonton sama teman. Kamu ke sini bareng siapa?`,
+                    'Masih nunggu film mulai. Sofanya enak juga.',
+                    'Eh, topi Movie Merch lucu, ya.',
+                    'Aku sama keluarga. Kamu sendiri atau rame-rame?',
+                    `Katanya ${movie} bagus banget. Bener nggak, ya?`,
                 ];
         return replies[Math.floor(Math.random() * replies.length)];
     }
@@ -3200,9 +3196,9 @@ export function initCinema3D(container, config) {
             return false;
         }
         const reply = npc.role === 'cashier_ticket'
-            ? `Tiket ${movieTitle}-nya siap. Langsung ke ${targetStudioName}, ya!`
+            ? `Nih tiketnya. Langsung ke ${targetStudioName}, ya!`
             : npc.role === 'cashier_cafe'
-                ? 'Mau popcorn atau minuman? Pilih aja di konter sini.'
+                ? 'Mau popcorn atau minum? Tinggal pilih aja, ya.'
                 : getNpcReply(npc);
         showNpcBubble(npc, reply);
         onZoneChange(`${npc.label}: "${reply}"`);
@@ -3708,8 +3704,22 @@ export function initCinema3D(container, config) {
         camera.rotation.y = yaw;
         camera.rotation.x = pitch;
 
+        const targetPhoneLift = isChargingPhone ? 1 : 0;
+        phoneLiftProgress += (targetPhoneLift - phoneLiftProgress) * 0.14;
+        if (phoneLiftProgress > 0.01) {
+            handPhoneChargeGroup.visible = true;
+            handPhoneChargeGroup.position.y = -0.78 + phoneLiftProgress * 0.5 + Math.sin(t * 2.6) * 0.008 * phoneLiftProgress;
+        } else {
+            handPhoneChargeGroup.visible = false;
+            handPhoneChargeGroup.position.y = -0.78;
+        }
+
         if (isChargingPhone && chargingCable) {
-            const endpoint = camera.localToWorld(new THREE.Vector3(0.31, -0.28, -0.42));
+            const endpoint = camera.localToWorld(new THREE.Vector3(
+                handPhoneChargeGroup.position.x,
+                handPhoneChargeGroup.position.y - 0.12,
+                handPhoneChargeGroup.position.z
+            ));
             const middle = seatedOutletPos.clone().lerp(endpoint, 0.5);
             middle.y += 0.22;
             const positions = chargingCable.geometry.attributes.position;

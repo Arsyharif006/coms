@@ -231,6 +231,7 @@
                     #cinema-3d-stage.watching #cafe-3d-modal,
                     #cinema-3d-stage.watching #backpack-3d-modal { display: none !important; }
                     #cinema-3d-stage.watching #btn-3d-stop-trailer { display: flex; }
+                    #cinema-3d-viewport button svg { color: #000; }
 
                     #merch-3d-modal > div,
                     #cafe-3d-modal > div,
@@ -248,15 +249,19 @@
                     }
 
                     @media (orientation: landscape) and (max-height: 500px) {
+                        #cinema-3d-stage #btn-3d-menu {
+                            top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+                        }
+
                         #cinema-3d-stage #btn-3d-exit-fs {
-                            top: calc(env(safe-area-inset-top, 0px) + 3.5rem);
-                            right: calc(env(safe-area-inset-right, 0px) + 0.75rem);
+                            top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+                            right: auto;
                             z-index: 30;
                         }
 
                         #cinema-3d-stage #btn-3d-backpack {
                             top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
-                            right: calc(env(safe-area-inset-right, 0px) + 5rem);
+                            right: auto;
                             z-index: 30;
                         }
 
@@ -299,7 +304,7 @@
                                 Mode FPS
                             </button>
                             <button type="button" id="btn-3d-fullscreen" aria-label="Fullscreen Landscape" title="Fullscreen Landscape"
-                                    class="p-2 rounded-lg bg-gold/15 border border-gold/40 text-gold hover:bg-gold hover:text-black transition flex items-center justify-center">
+                                        class="p-2 rounded-lg bg-white border border-black text-black hover:bg-neutral-200 transition flex items-center justify-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
                                     <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
                                     <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
@@ -323,13 +328,14 @@
 
                         {{-- Exit Fullscreen button (visible when fullscreen) --}}
                         <button type="button" id="btn-3d-exit-fs"
-                                class="hidden absolute top-3 right-3 z-30 px-3 py-1.5 rounded-lg text-xs font-bold bg-black/80 border border-gold/40 text-gold backdrop-blur-md">
-                            ✕ Keluar Fullscreen
+                                aria-label="Keluar Fullscreen" title="Keluar Fullscreen"
+                                class="hidden absolute top-3 left-1/2 -translate-x-[4.5rem] z-30 w-10 h-10 rounded-full flex items-center justify-center bg-white border-2 border-black text-black shadow-xl">
+                            <span aria-hidden="true">✕</span>
                         </button>
 
                         {{-- Tombol Buka/Tutup Menu kontrol (hanya tampil di fullscreen) --}}
                         <button type="button" id="btn-3d-menu" aria-label="Buka / Sembunyikan Menu" title="Buka / Sembunyikan Menu"
-                                class="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-10 h-10 rounded-full items-center justify-center bg-black/75 border border-gold/40 text-gold backdrop-blur-md active:scale-95 transition select-none">
+                                class="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-10 h-10 rounded-full items-center justify-center bg-white border-2 border-black text-black shadow-xl active:scale-95 transition select-none">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 pointer-events-none">
                                 <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>
                             </svg>
@@ -337,7 +343,7 @@
 
                         {{-- Tombol Berhenti Menonton (satu-satunya tombol saat trailer diputar) --}}
                         <button type="button" id="btn-3d-stop-trailer" aria-label="Berhenti Menonton" title="Berhenti Menonton"
-                                class="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 w-14 h-14 rounded-full items-center justify-center bg-black/85 border-2 border-gold text-gold backdrop-blur-md shadow-xl active:scale-95 transition select-none">
+                                class="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 w-14 h-14 rounded-full items-center justify-center bg-white border-2 border-black text-black shadow-xl active:scale-95 transition select-none">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6 pointer-events-none">
                                 <rect x="6" y="6" width="12" height="12" rx="2"/>
                             </svg>
@@ -345,26 +351,26 @@
 
                         {{-- Crosshair --}}
                         <div id="cinema-3d-crosshair" class="absolute inset-0 pointer-events-none flex items-center justify-center">
-                            <span class="w-1.5 h-1.5 rounded-full bg-gold/70 ring-2 ring-black/40"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-black ring-2 ring-white/60"></span>
                         </div>
 
                         {{-- Touch / Fullscreen Controls: Analog Joystick (kiri) & Buka/Tutup Pintu icon-only (kanan) --}}
                         <div id="mobile-3d-controls" class="pointer-events-none">
                             {{-- Analog Joystick --}}
                             <div id="mobile-3d-analog"
-                                 class="pointer-events-auto absolute bottom-3 left-3 w-28 h-28 rounded-full bg-black/55 border-2 border-gold/55 backdrop-blur-md touch-none select-none z-20 flex items-center justify-center shadow-xl">
-                                <div class="absolute inset-2 rounded-full border border-white/10 pointer-events-none"></div>
-                                <span class="absolute top-1.5 text-[9px] text-gold/55 font-bold pointer-events-none">▲</span>
-                                <span class="absolute bottom-1.5 text-[9px] text-gold/55 font-bold pointer-events-none">▼</span>
-                                <span class="absolute left-2 text-[9px] text-gold/55 font-bold pointer-events-none">◀</span>
-                                <span class="absolute right-2 text-[9px] text-gold/55 font-bold pointer-events-none">▶</span>
+                                 class="pointer-events-auto absolute bottom-3 left-3 w-28 h-28 rounded-full bg-white/80 border-2 border-black backdrop-blur-md touch-none select-none z-20 flex items-center justify-center shadow-xl">
+                                <div class="absolute inset-2 rounded-full border border-black/15 pointer-events-none"></div>
+                                <span class="absolute top-1.5 text-[9px] text-black font-bold pointer-events-none">▲</span>
+                                <span class="absolute bottom-1.5 text-[9px] text-black font-bold pointer-events-none">▼</span>
+                                <span class="absolute left-2 text-[9px] text-black font-bold pointer-events-none">◀</span>
+                                <span class="absolute right-2 text-[9px] text-black font-bold pointer-events-none">▶</span>
                                 <div id="mobile-3d-knob"
-                                     class="w-11 h-11 rounded-full bg-gold/90 border-2 border-white/70 shadow-lg pointer-events-none transition-transform duration-75 will-change-transform"></div>
+                                     class="w-11 h-11 rounded-full bg-white border-2 border-black shadow-lg pointer-events-none transition-transform duration-75 will-change-transform"></div>
                             </div>
 
                             {{-- Button Makanan / Popcorn (Icon-only, muncul setelah beli di kasir F&B) --}}
                             <button type="button" id="btn-3d-popcorn" aria-label="Pegang Popcorn" title="Pegang / Simpan Popcorn"
-                                    class="hidden pointer-events-auto absolute bottom-4 right-20 z-20 w-14 h-14 rounded-full bg-gold text-black border-2 border-white/80 shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                    class="hidden pointer-events-auto absolute bottom-4 right-20 z-20 w-14 h-14 rounded-full bg-white text-black border-2 border-black shadow-xl active:scale-95 transition select-none flex items-center justify-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
                                     <path d="M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4"/>
                                     <path d="M10 22 9 8"/>
@@ -374,23 +380,32 @@
                             </button>
 
                             <button type="button" id="btn-3d-drink" aria-label="Pegang Minuman" title="Pegang / Simpan Minuman"
-                                    class="hidden pointer-events-auto absolute bottom-20 right-20 z-20 w-14 h-14 rounded-full bg-black/75 border-2 border-gold/60 text-gold backdrop-blur-md shadow-xl active:scale-95 transition select-none flex items-center justify-center text-2xl">
-                                🥤
+                                    class="hidden pointer-events-auto absolute bottom-20 right-20 z-20 w-14 h-14 rounded-full bg-white text-black border-2 border-black shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
+                                    <path d="M5 4h14l-1.5 17h-11L5 4Z"/>
+                                    <path d="M7 8h10M11 4V2h2v2"/>
+                                </svg>
                             </button>
 
                             <button type="button" id="btn-3d-backpack" aria-label="Buka Backpack" title="Buka Backpack"
-                                    class="hidden pointer-events-auto absolute top-3 right-20 z-20 w-11 h-11 rounded-full bg-black/80 border-2 border-gold/60 text-gold backdrop-blur-md shadow-xl active:scale-95 transition select-none flex items-center justify-center text-xl">
-                                🎒
+                                    class="hidden pointer-events-auto absolute top-3 left-1/2 translate-x-[2rem] z-20 w-11 h-11 rounded-full bg-white text-black border-2 border-black shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
+                                    <path d="M5 8h14l1.5 13h-17L5 8Z"/>
+                                    <path d="M8 8V6a4 4 0 0 1 8 0v2M9 12h6"/>
+                                </svg>
                             </button>
 
                             <button type="button" id="btn-3d-charge" aria-label="Colok Kabel Cas" title="Colok / Cabut Kabel Cas"
-                                    class="hidden pointer-events-auto absolute bottom-36 right-4 z-20 w-14 h-14 rounded-full bg-black/75 border-2 border-gold/60 text-gold backdrop-blur-md shadow-xl active:scale-95 transition select-none flex items-center justify-center text-xl">
-                                🔌
+                                    class="hidden pointer-events-auto absolute bottom-36 right-4 z-20 w-14 h-14 rounded-full bg-white text-black border-2 border-black shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
+                                    <path d="M8 7v5M16 7v5M6 12h12v2a6 6 0 0 1-6 6v2"/>
+                                    <path d="M9 3v4M15 3v4"/>
+                                </svg>
                             </button>
 
                             {{-- Button Lihat Tiket (Icon-only, muncul setelah tanya tiket ke kasir) --}}
                             <button type="button" id="btn-3d-ticket" aria-label="Lihat Tiket" title="Lihat Tiket"
-                                    class="hidden pointer-events-auto absolute bottom-20 right-4 z-20 w-14 h-14 rounded-full bg-gold text-black border-2 border-white/80 shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                    class="hidden pointer-events-auto absolute bottom-20 right-4 z-20 w-14 h-14 rounded-full bg-white text-black border-2 border-black shadow-xl active:scale-95 transition select-none flex items-center justify-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
                                     <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
                                     <path d="M13 5v2"/>
@@ -401,7 +416,7 @@
 
                             {{-- Button Interaksi (Kasir, Pintu & Layar Trailer) --}}
                             <button type="button" id="btn-3d-interact" aria-label="Interaksi" title="Interaksi"
-                                    class="pointer-events-auto absolute bottom-4 right-4 z-20 w-14 h-14 rounded-full bg-black/75 border-2 border-gold/60 text-gold backdrop-blur-md shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                    class="pointer-events-auto absolute bottom-4 right-4 z-20 w-14 h-14 rounded-full bg-white text-black border-2 border-black shadow-xl active:scale-95 transition select-none flex items-center justify-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
                                     <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/>
                                     <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/>
@@ -495,16 +510,24 @@
                                 </div>
                                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                     <button type="button" data-buy-merch="shirt" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                        <span class="text-3xl">👕</span><span class="block font-semibold mt-2">Baju</span><span class="text-xs text-muted">Baju COMS XXI</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-black">
+                                            <path d="m8 4 4 2 4-2 5 3-2 5-3-1v9H8v-9l-3 1-2-5 5-3Z"/>
+                                        </svg><span class="block font-semibold mt-2">Baju</span><span class="text-xs text-muted">Baju COMS XXI</span>
                                     </button>
                                     <button type="button" data-buy-merch="bracelet" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                        <span class="text-3xl">📿</span><span class="block font-semibold mt-2">Gelang</span><span class="text-xs text-muted">Gelang luxury</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-black">
+                                            <circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5"/>
+                                        </svg><span class="block font-semibold mt-2">Gelang</span><span class="text-xs text-muted">Gelang luxury</span>
                                     </button>
                                     <button type="button" data-buy-merch="cap" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                        <span class="text-3xl">🧢</span><span class="block font-semibold mt-2">Topi</span><span class="text-xs text-muted">Topi cinema</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-black">
+                                            <path d="M4 13a8 8 0 0 1 16 0v2H4v-2Z"/><path d="M4 15h15a2 2 0 0 1 2 2v1H8a4 4 0 0 1-4-3Z"/>
+                                        </svg><span class="block font-semibold mt-2">Topi</span><span class="text-xs text-muted">Topi cinema</span>
                                     </button>
                                     <button type="button" data-buy-merch="keychain" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                        <span class="text-3xl">🔑</span><span class="block font-semibold mt-2">Ganci</span><span class="text-xs text-muted">Ganci klaper</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-black">
+                                            <circle cx="8" cy="8" r="4"/><path d="m11 11 9 9m-4-4 2-2m-5-1 2-2"/>
+                                        </svg><span class="block font-semibold mt-2">Ganci</span><span class="text-xs text-muted">Ganci klaper</span>
                                     </button>
                                 </div>
                             </div>
@@ -521,10 +544,14 @@
                                 </div>
                                 <div class="grid grid-cols-2 gap-3">
                                     <button type="button" id="btn-buy-popcorn" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                        <span class="text-3xl">🍿</span><span class="block font-semibold mt-2">Popcorn</span><span class="text-xs text-muted">Caramel hangat</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-black">
+                                            <path d="M6 9h12l-1.5 12h-9L6 9Z"/><circle cx="8" cy="5" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="16" cy="5" r="2"/>
+                                        </svg><span class="block font-semibold mt-2">Popcorn</span><span class="text-xs text-muted">Caramel hangat</span>
                                     </button>
                                     <button type="button" id="btn-buy-drink" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                        <span class="text-3xl">🥤</span><span class="block font-semibold mt-2">Minuman</span><span class="text-xs text-muted">Minuman dingin</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-black">
+                                            <path d="M5 4h14l-1.5 17h-11L5 4Z"/><path d="M7 8h10M11 4V2h2v2"/>
+                                        </svg><span class="block font-semibold mt-2">Minuman</span><span class="text-xs text-muted">Minuman dingin</span>
                                     </button>
                                 </div>
                             </div>
@@ -920,11 +947,11 @@
                             btnInteract.setAttribute('title', near && label ? label : 'Interaksi');
                             btnInteract.setAttribute('aria-label', near && label ? label : 'Interaksi');
                             if (near) {
-                                btnInteract.classList.add('bg-gold', 'text-black', 'border-white');
-                                btnInteract.classList.remove('bg-black/75', 'text-gold', 'border-gold/60');
+                                btnInteract.classList.add('bg-neutral-300', 'text-black', 'border-black');
+                                btnInteract.classList.remove('bg-white', 'border-black/70');
                             } else {
-                                btnInteract.classList.remove('bg-gold', 'text-black', 'border-white');
-                                btnInteract.classList.add('bg-black/75', 'text-gold', 'border-gold/60');
+                                btnInteract.classList.remove('bg-neutral-300');
+                                btnInteract.classList.add('bg-white', 'text-black', 'border-black');
                             }
                         },
                     });
@@ -1081,13 +1108,9 @@
         const btnPopcorn3d = document.getElementById('btn-3d-popcorn');
         const syncPopcornBtn = (holding) => {
             if (!btnPopcorn3d) return;
-            if (holding) {
-                btnPopcorn3d.classList.add('bg-gold', 'text-black', 'border-white/80');
-                btnPopcorn3d.classList.remove('bg-black/75', 'text-gold', 'border-gold/60');
-            } else {
-                btnPopcorn3d.classList.remove('bg-gold', 'text-black', 'border-white/80');
-                btnPopcorn3d.classList.add('bg-black/75', 'text-gold', 'border-gold/60');
-            }
+            btnPopcorn3d.classList.toggle('bg-neutral-300', holding);
+            btnPopcorn3d.classList.toggle('bg-white', !holding);
+            btnPopcorn3d.classList.add('text-black', 'border-black');
         };
 
         window.addEventListener('coms-3d-popcorn-received', (e) => {
@@ -1130,12 +1153,10 @@
         };
         const syncHandButton = (button, holding) => {
             if (!button) return;
-            button.classList.toggle('bg-gold', holding);
+            button.classList.toggle('bg-neutral-300', holding);
+            button.classList.toggle('bg-white', !holding);
             button.classList.toggle('text-black', holding);
-            button.classList.toggle('border-white/80', holding);
-            button.classList.toggle('bg-black/75', !holding);
-            button.classList.toggle('text-gold', !holding);
-            button.classList.toggle('border-gold/60', !holding);
+            button.classList.add('text-black', 'border-black');
         };
 
         window.addEventListener('coms-3d-open-merch', () => showModal(merchModal));
@@ -1150,10 +1171,10 @@
         window.addEventListener('coms-3d-charge-state', (e) => {
             const { canCharge, charging } = e.detail || {};
             btnCharge3d?.classList.toggle('hidden', !canCharge);
-            btnCharge3d?.classList.toggle('bg-gold', Boolean(charging));
+            btnCharge3d?.classList.toggle('bg-neutral-300', Boolean(charging));
             btnCharge3d?.classList.toggle('text-black', Boolean(charging));
-            btnCharge3d?.classList.toggle('bg-black/75', !charging);
-            btnCharge3d?.classList.toggle('text-gold', !charging);
+            btnCharge3d?.classList.toggle('bg-white', !charging);
+            btnCharge3d?.classList.add('text-black', 'border-black');
             btnCharge3d?.setAttribute('aria-label', charging ? 'Cabut Kabel Cas' : 'Colok Kabel Cas');
         });
 
