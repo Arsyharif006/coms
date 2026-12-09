@@ -226,7 +226,10 @@
                     #cinema-3d-stage.watching #btn-3d-menu,
                     #cinema-3d-stage.watching #mobile-3d-controls,
                     #cinema-3d-stage.watching #cinema-3d-crosshair,
-                    #cinema-3d-stage.watching #ticket-3d-modal { display: none !important; }
+                    #cinema-3d-stage.watching #ticket-3d-modal,
+                    #cinema-3d-stage.watching #cafe-3d-modal,
+                    #cinema-3d-stage.watching #merch-3d-modal,
+                    #cinema-3d-stage.watching #backpack-3d-modal { display: none !important; }
                     #cinema-3d-stage.watching #btn-3d-stop-trailer { display: flex; }
                 </style>
                 <div id="cinema-3d-stage" class="flex flex-col gap-3 bg-card rounded-xl">
@@ -311,14 +314,43 @@
                                      class="w-11 h-11 rounded-full bg-gold/90 border-2 border-white/70 shadow-lg pointer-events-none transition-transform duration-75 will-change-transform"></div>
                             </div>
 
-                            {{-- Button Makanan / Popcorn (Icon-only, muncul setelah beli di kasir F&B) --}}
-                            <button type="button" id="btn-3d-popcorn" aria-label="Pegang Popcorn" title="Pegang / Simpan Popcorn"
+                            {{-- Button Makanan / Popcorn (Tangan Kiri, muncul setelah beli di kasir F&B) --}}
+                            <button type="button" id="btn-3d-popcorn" aria-label="Pegang Popcorn" title="Pegang / Simpan Popcorn (Tangan Kiri)"
                                     class="hidden pointer-events-auto absolute bottom-4 right-20 z-20 w-14 h-14 rounded-full bg-gold text-black border-2 border-white/80 shadow-xl active:scale-95 transition select-none flex items-center justify-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
                                     <path d="M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4"/>
                                     <path d="M10 22 9 8"/>
                                     <path d="m14 22 1-14"/>
                                     <path d="M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z"/>
+                                </svg>
+                            </button>
+
+                            {{-- Button Minuman (Tangan Kanan, muncul setelah beli minuman di Cafe) --}}
+                            <button type="button" id="btn-3d-drink" aria-label="Pegang Minuman" title="Pegang / Simpan Minuman (Tangan Kanan)"
+                                    class="hidden pointer-events-auto absolute bottom-4 right-36 z-20 w-14 h-14 rounded-full bg-gold text-black border-2 border-white/80 shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
+                                    <path d="m12 2 1 5"/>
+                                    <path d="M6 7h12l-1.2 13a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z"/>
+                                    <path d="M5 7h14"/>
+                                </svg>
+                            </button>
+
+                            {{-- Button Cas HP (muncul saat duduk dekat colokan) --}}
+                            <button type="button" id="btn-3d-charge" aria-label="Cas HP" title="Colok / Cabut Cas HP"
+                                    class="hidden pointer-events-auto absolute bottom-20 right-20 z-20 w-14 h-14 rounded-full bg-black/75 border-2 border-gold/60 text-gold shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
+                                    <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+                                </svg>
+                            </button>
+
+                            {{-- Button Backpack Merch (muncul setelah beli merch di Movie Merch) --}}
+                            <button type="button" id="btn-3d-backpack" aria-label="Backpack Merch" title="Buka Backpack & Inspeksi 3D Merch"
+                                    class="hidden pointer-events-auto absolute bottom-36 right-4 z-20 w-14 h-14 rounded-full bg-black/80 border-2 border-gold/70 text-gold shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
+                                    <path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/>
+                                    <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+                                    <path d="M8 21v-5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v5"/>
+                                    <path d="M8 10h8"/>
                                 </svg>
                             </button>
 
@@ -413,6 +445,97 @@
                                         </div>
                                     </div>
                                     @endforeach
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Modal Pilih Cafe F&B (Popcorn Kiri / Minuman Kanan) --}}
+                        <div id="cafe-3d-modal"
+                             class="coms-ticket-overlay hidden absolute inset-0 z-30 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+                            <div class="coms-ticket-sheet w-full max-w-md bg-[#141418] border border-gold/40 rounded-2xl p-4 sm:p-5 shadow-2xl">
+                                <div class="flex items-center justify-between gap-2 pb-3 border-b border-borderdark">
+                                    <div>
+                                        <p class="text-[10px] uppercase tracking-[0.2em] text-gold font-bold">Cafe &amp; Concession</p>
+                                        <h4 class="text-base font-bold text-primarytext">Pilih Pesanan F&amp;B</h4>
+                                    </div>
+                                    <button type="button" data-close-modal="cafe" class="w-8 h-8 rounded-lg bg-elevated border border-borderdark text-secondarytext hover:text-gold">✕</button>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3 mt-4">
+                                    <button type="button" id="btn-buy-popcorn" class="rounded-xl border border-borderdark bg-elevated hover:border-gold p-3.5 text-left transition group">
+                                        <span class="text-2xl">🍿</span>
+                                        <p class="font-bold text-sm text-primarytext mt-2 group-hover:text-gold">Popcorn Caramel</p>
+                                        <p class="text-[11px] text-muted mt-0.5">Dipegang di tangan kiri</p>
+                                    </button>
+                                    <button type="button" id="btn-buy-drink" class="rounded-xl border border-borderdark bg-elevated hover:border-gold p-3.5 text-left transition group">
+                                        <span class="text-2xl">🥤</span>
+                                        <p class="font-bold text-sm text-primarytext mt-2 group-hover:text-gold">Minuman Dingin</p>
+                                        <p class="text-[11px] text-muted mt-0.5">Dipegang di tangan kanan</p>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Modal Pilih Movie Merch (Baju, Gelang, Topi, Ganci) --}}
+                        <div id="merch-3d-modal"
+                             class="coms-ticket-overlay hidden absolute inset-0 z-30 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+                            <div class="coms-ticket-sheet w-full max-w-lg bg-[#141418] border border-gold/40 rounded-2xl p-4 sm:p-5 shadow-2xl max-h-[85vh] flex flex-col">
+                                <div class="flex items-center justify-between gap-2 pb-3 border-b border-borderdark shrink-0">
+                                    <div>
+                                        <p class="text-[10px] uppercase tracking-[0.2em] text-gold font-bold">Official Movie Merch</p>
+                                        <h4 class="text-base font-bold text-primarytext">Pilih Merchandise COMS XXI</h4>
+                                    </div>
+                                    <button type="button" data-close-modal="merch" class="w-8 h-8 rounded-lg bg-elevated border border-borderdark text-secondarytext hover:text-gold">✕</button>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3 mt-4 overflow-y-auto pr-1">
+                                    <button type="button" data-merch-buy="shirt" class="merch-buy-card rounded-xl border border-borderdark bg-elevated hover:border-gold p-3 text-left transition group">
+                                        <div class="flex items-center justify-between"><span class="text-2xl">👕</span><span class="merch-owned-badge hidden text-[9px] font-bold px-2 py-0.5 rounded bg-successx text-black">Di Tas</span></div>
+                                        <p class="font-bold text-sm text-primarytext mt-2 group-hover:text-gold">Baju COMS XXI</p>
+                                        <p class="text-[11px] text-muted mt-0.5">Kaos eksklusif edisi premier</p>
+                                    </button>
+                                    <button type="button" data-merch-buy="bracelet" class="merch-buy-card rounded-xl border border-borderdark bg-elevated hover:border-gold p-3 text-left transition group">
+                                        <div class="flex items-center justify-between"><span class="text-2xl">📿</span><span class="merch-owned-badge hidden text-[9px] font-bold px-2 py-0.5 rounded bg-successx text-black">Di Tas</span></div>
+                                        <p class="font-bold text-sm text-primarytext mt-2 group-hover:text-gold">Gelang Luxury</p>
+                                        <p class="text-[11px] text-muted mt-0.5">Gelang kulit &amp; charm emas</p>
+                                    </button>
+                                    <button type="button" data-merch-buy="cap" class="merch-buy-card rounded-xl border border-borderdark bg-elevated hover:border-gold p-3 text-left transition group">
+                                        <div class="flex items-center justify-between"><span class="text-2xl">🧢</span><span class="merch-owned-badge hidden text-[9px] font-bold px-2 py-0.5 rounded bg-successx text-black">Di Tas</span></div>
+                                        <p class="font-bold text-sm text-primarytext mt-2 group-hover:text-gold">Topi Cinema</p>
+                                        <p class="text-[11px] text-muted mt-0.5">Baseball cap logo bordir</p>
+                                    </button>
+                                    <button type="button" data-merch-buy="keychain" class="merch-buy-card rounded-xl border border-borderdark bg-elevated hover:border-gold p-3 text-left transition group">
+                                        <div class="flex items-center justify-between"><span class="text-2xl">🔑</span><span class="merch-owned-badge hidden text-[9px] font-bold px-2 py-0.5 rounded bg-successx text-black">Di Tas</span></div>
+                                        <p class="font-bold text-sm text-primarytext mt-2 group-hover:text-gold">Ganci Klaper</p>
+                                        <p class="text-[11px] text-muted mt-0.5">Gantungan kunci metal 3D</p>
+                                    </button>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-borderdark flex items-center justify-between gap-2 text-xs">
+                                    <span class="text-muted">Klik item untuk membeli lalu inspeksi di Backpack</span>
+                                    <button type="button" id="btn-open-backpack-from-merch" class="hidden px-3 py-1.5 rounded-lg bg-gold text-black font-bold">Buka Backpack</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Modal Backpack & 3D Merch Inspector (Bisa Diputar 360°) --}}
+                        <div id="backpack-3d-modal"
+                             class="coms-ticket-overlay hidden absolute inset-0 z-30 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+                            <div class="coms-ticket-sheet w-full max-w-lg bg-[#141418] border border-gold/40 rounded-2xl p-4 sm:p-5 shadow-2xl max-h-[88vh] flex flex-col">
+                                <div class="flex items-center justify-between gap-2 pb-3 border-b border-borderdark shrink-0">
+                                    <div>
+                                        <p class="text-[10px] uppercase tracking-[0.2em] text-gold font-bold">Backpack • Inspeksi 3D</p>
+                                        <h4 id="backpack-item-title" class="text-base font-bold text-primarytext">Merchandise Anda</h4>
+                                    </div>
+                                    <button type="button" data-close-modal="backpack" class="w-8 h-8 rounded-lg bg-elevated border border-borderdark text-secondarytext hover:text-gold">✕</button>
+                                </div>
+
+                                {{-- Tab Item di Backpack --}}
+                                <div id="backpack-items-list" class="flex gap-2 overflow-x-auto py-2.5 hide-scrollbar shrink-0"></div>
+
+                                {{-- Canvas 3D Putar Merch --}}
+                                <div class="relative rounded-xl border border-gold/30 bg-[#0c0c10] overflow-hidden flex-1 min-h-[210px] sm:min-h-[250px]">
+                                    <div id="merch-inspector-canvas" class="w-full h-[210px] sm:h-[250px] cursor-grab active:cursor-grabbing touch-none"></div>
+                                    <span class="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 text-[10px] px-2.5 py-1 rounded-full bg-black/75 border border-gold/30 text-gold">
+                                        Geser untuk memutar 3D 360°
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -950,32 +1073,183 @@
             }
         });
 
-        // Button Makanan / Popcorn (Pegang / Simpan Popcorn dengan Animasi)
+        // Button Makanan / Popcorn (Tangan Kiri) & Minuman (Tangan Kanan)
         const btnPopcorn3d = document.getElementById('btn-3d-popcorn');
-        const syncPopcornBtn = (holding) => {
-            if (!btnPopcorn3d) return;
-            if (holding) {
-                btnPopcorn3d.classList.add('bg-gold', 'text-black', 'border-white/80');
-                btnPopcorn3d.classList.remove('bg-black/75', 'text-gold', 'border-gold/60');
+        const btnDrink3d = document.getElementById('btn-3d-drink');
+        const btnCharge3d = document.getElementById('btn-3d-charge');
+        const btnBackpack3d = document.getElementById('btn-3d-backpack');
+
+        const syncToggleBtnStyle = (btn, active) => {
+            if (!btn) return;
+            if (active) {
+                btn.classList.add('bg-gold', 'text-black', 'border-white/80');
+                btn.classList.remove('bg-black/75', 'text-gold', 'border-gold/60');
             } else {
-                btnPopcorn3d.classList.remove('bg-gold', 'text-black', 'border-white/80');
-                btnPopcorn3d.classList.add('bg-black/75', 'text-gold', 'border-gold/60');
+                btn.classList.remove('bg-gold', 'text-black', 'border-white/80');
+                btn.classList.add('bg-black/75', 'text-gold', 'border-gold/60');
             }
         };
 
         window.addEventListener('coms-3d-popcorn-received', (e) => {
             btnPopcorn3d?.classList.remove('hidden');
-            syncPopcornBtn(Boolean(e.detail?.holding ?? true));
+            syncToggleBtnStyle(btnPopcorn3d, Boolean(e.detail?.holding ?? true));
         });
         window.addEventListener('coms-3d-popcorn-toggled', (e) => {
-            syncPopcornBtn(Boolean(e.detail?.holding));
+            syncToggleBtnStyle(btnPopcorn3d, Boolean(e.detail?.holding));
         });
 
         btnPopcorn3d?.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
             const holding = window.comsCinema3D?.togglePopcorn();
-            syncPopcornBtn(Boolean(holding));
+            syncToggleBtnStyle(btnPopcorn3d, Boolean(holding));
+        });
+
+        window.addEventListener('coms-3d-drink-received', (e) => {
+            btnDrink3d?.classList.remove('hidden');
+            syncToggleBtnStyle(btnDrink3d, Boolean(e.detail?.holding ?? true));
+        });
+        window.addEventListener('coms-3d-drink-toggled', (e) => {
+            syncToggleBtnStyle(btnDrink3d, Boolean(e.detail?.holding));
+        });
+
+        btnDrink3d?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const holding = window.comsCinema3D?.toggleDrink();
+            syncToggleBtnStyle(btnDrink3d, Boolean(holding));
+        });
+
+        // Button Cas HP (muncul saat duduk dekat colokan; copot otomatis saat berdiri)
+        window.addEventListener('coms-3d-charge-state', (e) => {
+            const visible = Boolean(e.detail?.canCharge);
+            const charging = Boolean(e.detail?.charging);
+            btnCharge3d?.classList.toggle('hidden', !visible);
+            syncToggleBtnStyle(btnCharge3d, charging);
+        });
+        btnCharge3d?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            window.comsCinema3D?.toggleCharge();
+        });
+
+        // Helper Modal 3D (Cafe, Merch, Backpack)
+        const modalCafe3d = document.getElementById('cafe-3d-modal');
+        const modalMerch3d = document.getElementById('merch-3d-modal');
+        const modalBackpack3d = document.getElementById('backpack-3d-modal');
+        const backpackListEl = document.getElementById('backpack-items-list');
+        const backpackTitleEl = document.getElementById('backpack-item-title');
+        const merchInspectorHost = document.getElementById('merch-inspector-canvas');
+        const btnOpenBackpackFromMerch = document.getElementById('btn-open-backpack-from-merch');
+
+        const openOverlayModal = (el) => {
+            if (!el) return;
+            if (document.pointerLockElement) document.exitPointerLock?.();
+            el.classList.remove('hidden');
+            requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-open')));
+        };
+        const closeOverlayModal = (el) => {
+            if (!el) return;
+            el.classList.remove('is-open');
+            setTimeout(() => {
+                if (!el.classList.contains('is-open')) el.classList.add('hidden');
+            }, 320);
+        };
+
+        [modalCafe3d, modalMerch3d, modalBackpack3d].forEach((mEl) => {
+            mEl?.addEventListener('click', (e) => {
+                if (!e.target.closest('.coms-ticket-sheet')) closeOverlayModal(mEl);
+            });
+        });
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const key = btn.dataset.closeModal;
+                if (key === 'cafe') closeOverlayModal(modalCafe3d);
+                if (key === 'merch') closeOverlayModal(modalMerch3d);
+                if (key === 'backpack') closeOverlayModal(modalBackpack3d);
+            });
+        });
+
+        window.addEventListener('coms-3d-open-cafe', () => {
+            if (stage3d?.classList.contains('watching')) return;
+            openOverlayModal(modalCafe3d);
+        });
+        document.getElementById('btn-buy-popcorn')?.addEventListener('click', () => {
+            window.comsCinema3D?.buyPopcorn();
+            closeOverlayModal(modalCafe3d);
+        });
+        document.getElementById('btn-buy-drink')?.addEventListener('click', () => {
+            window.comsCinema3D?.buyDrink();
+            closeOverlayModal(modalCafe3d);
+        });
+
+        const MERCH_LABELS = {
+            shirt: 'Baju COMS XXI',
+            bracelet: 'Gelang Luxury',
+            cap: 'Topi Cinema',
+            keychain: 'Ganci Klaper',
+        };
+        let activeBackpackKey = null;
+
+        function renderBackpackTabs(ownedKeys) {
+            if (!backpackListEl) return;
+            backpackListEl.innerHTML = '';
+            if (!ownedKeys.length) {
+                backpackListEl.innerHTML = '<span class="text-xs text-muted">Belum ada merch. Beli dulu di booth Movie Merch dekat Loket!</span>';
+                return;
+            }
+            if (!activeBackpackKey || !ownedKeys.includes(activeBackpackKey)) {
+                activeBackpackKey = ownedKeys[0];
+            }
+            ownedKeys.forEach((k) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                const active = k === activeBackpackKey;
+                b.className = `shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${active ? 'bg-gold text-black border-gold' : 'bg-elevated text-secondarytext border-borderdark hover:border-gold/50'}`;
+                b.textContent = MERCH_LABELS[k] || k;
+                b.addEventListener('click', () => {
+                    activeBackpackKey = k;
+                    renderBackpackTabs(ownedKeys);
+                    if (backpackTitleEl) backpackTitleEl.textContent = MERCH_LABELS[k] || k;
+                    window.comsCinema3D?.inspectMerch(k, merchInspectorHost);
+                });
+                backpackListEl.appendChild(b);
+            });
+            if (backpackTitleEl) backpackTitleEl.textContent = MERCH_LABELS[activeBackpackKey] || activeBackpackKey;
+            window.comsCinema3D?.inspectMerch(activeBackpackKey, merchInspectorHost);
+        }
+
+        window.addEventListener('coms-3d-open-merch', () => {
+            if (stage3d?.classList.contains('watching')) return;
+            openOverlayModal(modalMerch3d);
+        });
+
+        document.querySelectorAll('[data-merch-buy]').forEach((card) => {
+            card.addEventListener('click', () => {
+                const key = card.dataset.merchBuy;
+                const owned = window.comsCinema3D?.buyMerch(key) || [];
+                card.querySelector('.merch-owned-badge')?.classList.remove('hidden');
+                card.classList.add('border-gold/70');
+                btnBackpack3d?.classList.remove('hidden');
+                btnOpenBackpackFromMerch?.classList.remove('hidden');
+                activeBackpackKey = key;
+            });
+        });
+
+        const openBackpackModal = () => {
+            const owned = window.comsCinema3D?.getOwnedMerch() || [];
+            openOverlayModal(modalBackpack3d);
+            setTimeout(() => renderBackpackTabs(owned), 60);
+        };
+
+        btnBackpack3d?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openBackpackModal();
+        });
+        btnOpenBackpackFromMerch?.addEventListener('click', () => {
+            closeOverlayModal(modalMerch3d);
+            setTimeout(openBackpackModal, 180);
         });
 
         // Mode Fokus Layar 3D: saat trailer diputar, sembunyikan semua tombol kontrol
@@ -983,7 +1257,12 @@
         window.addEventListener('coms-3d-trailer-focus', (e) => {
             const playing = Boolean(e.detail?.playing);
             stage3d?.classList.toggle('watching', playing);
-            if (playing) closeTicketMapPopup();
+            if (playing) {
+                closeTicketMapPopup();
+                closeOverlayModal(modalCafe3d);
+                closeOverlayModal(modalMerch3d);
+                closeOverlayModal(modalBackpack3d);
+            }
             setTimeout(() => window.comsCinema3D?.resize(), 80);
         });
 
