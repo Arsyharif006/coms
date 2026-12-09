@@ -12,8 +12,8 @@ class ShowtimeSeeder extends Seeder
 {
     public function run(): void
     {
-        $movies = Movie::where('status', 'now_showing')->orderBy('id')->get()->values();
-        if ($movies->isEmpty()) {
+        $allMovies = Movie::where('status', '!=', 'ended')->orderBy('id')->get()->values();
+        if ($allMovies->isEmpty()) {
             return;
         }
 
@@ -34,18 +34,32 @@ class ShowtimeSeeder extends Seeder
             ->whereDoesntHave('details')
             ->delete();
 
-        // Ambil jadwal eksisting untuk mencegah bentrok tanpa query berulang per slot
+        // Ambil jadwal eksisting (yang sudah punya transaksi) untuk mencegah bentrok & deteksi film blok 0
         $existingByStudioDate = [];
+        $preBookedBlock0Ids = [];
         Showtime::whereDate('showtime_date', '>=', $startDate->toDateString())
             ->whereDate('showtime_date', '<=', $endDate->toDateString())
-            ->get(['studio_id', 'showtime_date', 'start_time', 'end_time'])
-            ->each(function ($s) use (&$existingByStudioDate) {
+            ->get(['movie_id', 'studio_id', 'showtime_date', 'start_time', 'end_time'])
+            ->each(function ($s) use (&$existingByStudioDate, &$preBookedBlock0Ids, $startDate) {
                 $d = Carbon::parse($s->showtime_date)->toDateString();
                 $existingByStudioDate[$s->studio_id][$d][] = [
                     substr($s->start_time, 0, 8),
                     substr($s->end_time, 0, 8),
                 ];
+                if (Carbon::parse($d)->diffInDays($startDate) < 3) {
+                    $preBookedBlock0Ids[] = $s->movie_id;
+                }
             });
+
+        $preBookedBlock0Ids = array_values(array_unique($preBookedBlock0Ids));
+        // Urutkan agar film yang sudah punya transaksi di blok 0 (termasuk 3726 MDPL) masuk blok 0 dan tidak terulang
+        $priorityMovies = $allMovies->whereIn('id', $preBookedBlock0Ids)->values();
+        $m3726 = $allMovies->firstWhere('title', '3726 MDPL');
+        if ($m3726 && !$priorityMovies->contains('id', $m3726->id)) {
+            $priorityMovies->push($m3726);
+        }
+        $remainingMovies = $allMovies->whereNotIn('id', $priorityMovies->pluck('id'))->values();
+        $movies = $priorityMovies->concat($remainingMovies)->values();
 
         $totalMovies = $movies->count();
         $totalDays = (int) $startDate->diffInDays($endDate);
@@ -149,5 +163,7 @@ class ShowtimeSeeder extends Seeder
         foreach (array_chunk($rowsToInsert, 100) as $chunk) {
             Showtime::insert($chunk);
         }
+
+        Movie::syncStatusesFromShowtimes();
     }
 }

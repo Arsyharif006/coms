@@ -8,6 +8,7 @@ use App\Models\Studio;
 use App\Models\TicketDetail;
 use App\Models\TicketSale;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class GuestController extends Controller
 {
@@ -16,6 +17,11 @@ class GuestController extends Controller
      */
     public function home()
     {
+        Cache::remember('movies_status_synced_' . today()->toDateString(), 300, function () {
+            Movie::syncStatusesFromShowtimes();
+            return true;
+        });
+
         $movies = $this->movieQuery()->get()
             ->filter(fn ($m) => $m->status === 'coming_soon' || $m->showtimes->count() > 0)
             ->sort(function ($a, $b) {
