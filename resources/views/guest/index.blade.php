@@ -331,7 +331,7 @@
                             </button>
 
                             <button type="button" id="btn-3d-backpack" aria-label="Buka Backpack" title="Buka Backpack"
-                                    class="hidden pointer-events-auto absolute top-3 right-3 z-20 w-11 h-11 rounded-full bg-black/80 border-2 border-gold/60 text-gold backdrop-blur-md shadow-xl active:scale-95 transition select-none flex items-center justify-center text-xl">
+                                    class="hidden pointer-events-auto absolute top-3 right-20 z-20 w-11 h-11 rounded-full bg-black/80 border-2 border-gold/60 text-gold backdrop-blur-md shadow-xl active:scale-95 transition select-none flex items-center justify-center text-xl">
                                 🎒
                             </button>
 
@@ -430,71 +430,69 @@
                                             </div>
                                         </div>
 
-                                        <div id="merch-3d-modal" class="hidden absolute inset-0 z-40 bg-black/85 backdrop-blur-sm p-4 sm:p-8 items-center justify-center">
-                                            <div class="w-full max-w-2xl rounded-2xl border border-gold/40 bg-[#111114] p-5 sm:p-7 shadow-2xl">
-                                                <div class="flex items-start justify-between gap-4 mb-5">
-                                                    <div>
-                                                        <p class="text-[10px] uppercase tracking-[0.25em] text-gold">Movie Merch</p>
-                                                        <h3 class="text-xl font-bold mt-1">Pilih merchandise</h3>
-                                                        <p class="text-xs text-secondarytext mt-1">Barang yang dibeli otomatis masuk ke Backpack.</p>
-                                                    </div>
-                                                    <button type="button" data-close-modal="merch-3d-modal" class="rounded-lg border border-borderdark px-3 py-1.5 text-sm text-secondarytext hover:text-gold">Tutup</button>
-                                                </div>
-                                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                                    <button type="button" data-buy-merch="shirt" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                                        <span class="text-3xl">👕</span><span class="block font-semibold mt-2">Baju</span><span class="text-xs text-muted">Baju COMS XXI</span>
-                                                    </button>
-                                                    <button type="button" data-buy-merch="bracelet" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                                        <span class="text-3xl">📿</span><span class="block font-semibold mt-2">Gelang</span><span class="text-xs text-muted">Gelang luxury</span>
-                                                    </button>
-                                                    <button type="button" data-buy-merch="cap" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                                        <span class="text-3xl">🧢</span><span class="block font-semibold mt-2">Topi</span><span class="text-xs text-muted">Topi cinema</span>
-                                                    </button>
-                                                    <button type="button" data-buy-merch="keychain" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                                        <span class="text-3xl">🔑</span><span class="block font-semibold mt-2">Ganci</span><span class="text-xs text-muted">Ganci klaper</span>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div id="cafe-3d-modal" class="hidden absolute inset-0 z-40 bg-black/85 backdrop-blur-sm p-4 sm:p-8 items-center justify-center">
-                                            <div class="w-full max-w-md rounded-2xl border border-gold/40 bg-[#111114] p-5 sm:p-7 shadow-2xl">
-                                                <div class="flex items-start justify-between gap-4 mb-5">
-                                                    <div>
-                                                        <p class="text-[10px] uppercase tracking-[0.25em] text-gold">Cafe &amp; Concession</p>
-                                                        <h3 class="text-xl font-bold mt-1">Pilih pesanan</h3>
-                                                        <p class="text-xs text-secondarytext mt-1">Minuman akan dipegang dengan tangan kanan.</p>
-                                                    </div>
-                                                    <button type="button" data-close-modal="cafe-3d-modal" class="rounded-lg border border-borderdark px-3 py-1.5 text-sm text-secondarytext hover:text-gold">Tutup</button>
-                                                </div>
-                                                <div class="grid grid-cols-2 gap-3">
-                                                    <button type="button" id="btn-buy-popcorn" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                                        <span class="text-3xl">🍿</span><span class="block font-semibold mt-2">Popcorn</span><span class="text-xs text-muted">Caramel hangat</span>
-                                                    </button>
-                                                    <button type="button" id="btn-buy-drink" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                                        <span class="text-3xl">🥤</span><span class="block font-semibold mt-2">Minuman</span><span class="text-xs text-muted">Minuman dingin</span>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div id="backpack-3d-modal" class="hidden absolute inset-0 z-40 bg-black/85 backdrop-blur-sm p-4 sm:p-8 items-center justify-center">
-                                            <div class="w-full max-w-3xl rounded-2xl border border-gold/40 bg-[#111114] p-5 sm:p-7 shadow-2xl">
-                                                <div class="flex items-start justify-between gap-4 mb-4">
-                                                    <div>
-                                                        <p class="text-[10px] uppercase tracking-[0.25em] text-gold">Backpack</p>
-                                                        <h3 class="text-xl font-bold mt-1">Koleksi merchandise</h3>
-                                                    </div>
-                                                    <button type="button" data-close-modal="backpack-3d-modal" class="rounded-lg border border-borderdark px-3 py-1.5 text-sm text-secondarytext hover:text-gold">Tutup</button>
-                                                </div>
-                                                <div id="backpack-items" class="flex flex-wrap gap-2 mb-4"></div>
-                                                <div id="merch-inspector-canvas" class="w-full h-52 sm:h-64 rounded-xl overflow-hidden border border-borderdark touch-none cursor-grab"></div>
-                                                <p class="text-[11px] text-muted mt-2 text-center">Geser model untuk memutar merchandise 3D.</p>
-                                            </div>
-                                        </div>
                                     </div>
                                     @endforeach
                                 </div>
+                            </div>
+                        </div>
+                        <div id="merch-3d-modal" class="hidden absolute inset-0 z-40 bg-black/85 backdrop-blur-sm p-4 sm:p-8 items-center justify-center">
+                            <div class="w-full max-w-2xl rounded-2xl border border-gold/40 bg-[#111114] p-5 sm:p-7 shadow-2xl">
+                                <div class="flex items-start justify-between gap-4 mb-5">
+                                    <div>
+                                        <p class="text-[10px] uppercase tracking-[0.25em] text-gold">Movie Merch</p>
+                                        <h3 class="text-xl font-bold mt-1">Pilih merchandise</h3>
+                                        <p class="text-xs text-secondarytext mt-1">Barang yang dibeli otomatis masuk ke Backpack.</p>
+                                    </div>
+                                    <button type="button" data-close-modal="merch-3d-modal" class="rounded-lg border border-borderdark px-3 py-1.5 text-sm text-secondarytext hover:text-gold">Tutup</button>
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                    <button type="button" data-buy-merch="shirt" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
+                                        <span class="text-3xl">👕</span><span class="block font-semibold mt-2">Baju</span><span class="text-xs text-muted">Baju COMS XXI</span>
+                                    </button>
+                                    <button type="button" data-buy-merch="bracelet" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
+                                        <span class="text-3xl">📿</span><span class="block font-semibold mt-2">Gelang</span><span class="text-xs text-muted">Gelang luxury</span>
+                                    </button>
+                                    <button type="button" data-buy-merch="cap" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
+                                        <span class="text-3xl">🧢</span><span class="block font-semibold mt-2">Topi</span><span class="text-xs text-muted">Topi cinema</span>
+                                    </button>
+                                    <button type="button" data-buy-merch="keychain" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
+                                        <span class="text-3xl">🔑</span><span class="block font-semibold mt-2">Ganci</span><span class="text-xs text-muted">Ganci klaper</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="cafe-3d-modal" class="hidden absolute inset-0 z-40 bg-black/85 backdrop-blur-sm p-4 sm:p-8 items-center justify-center">
+                            <div class="w-full max-w-md rounded-2xl border border-gold/40 bg-[#111114] p-5 sm:p-7 shadow-2xl">
+                                <div class="flex items-start justify-between gap-4 mb-5">
+                                    <div>
+                                        <p class="text-[10px] uppercase tracking-[0.25em] text-gold">Cafe &amp; Concession</p>
+                                        <h3 class="text-xl font-bold mt-1">Pilih pesanan</h3>
+                                        <p class="text-xs text-secondarytext mt-1">Minuman akan dipegang dengan tangan kanan.</p>
+                                    </div>
+                                    <button type="button" data-close-modal="cafe-3d-modal" class="rounded-lg border border-borderdark px-3 py-1.5 text-sm text-secondarytext hover:text-gold">Tutup</button>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <button type="button" id="btn-buy-popcorn" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
+                                        <span class="text-3xl">🍿</span><span class="block font-semibold mt-2">Popcorn</span><span class="text-xs text-muted">Caramel hangat</span>
+                                    </button>
+                                    <button type="button" id="btn-buy-drink" class="rounded-xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
+                                        <span class="text-3xl">🥤</span><span class="block font-semibold mt-2">Minuman</span><span class="text-xs text-muted">Minuman dingin</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="backpack-3d-modal" class="hidden absolute inset-0 z-40 bg-black/85 backdrop-blur-sm p-4 sm:p-8 items-center justify-center">
+                            <div class="w-full max-w-3xl rounded-2xl border border-gold/40 bg-[#111114] p-5 sm:p-7 shadow-2xl">
+                                <div class="flex items-start justify-between gap-4 mb-4">
+                                    <div>
+                                        <p class="text-[10px] uppercase tracking-[0.25em] text-gold">Backpack</p>
+                                        <h3 class="text-xl font-bold mt-1">Koleksi merchandise</h3>
+                                    </div>
+                                    <button type="button" data-close-modal="backpack-3d-modal" class="rounded-lg border border-borderdark px-3 py-1.5 text-sm text-secondarytext hover:text-gold">Tutup</button>
+                                </div>
+                                <div id="backpack-items" class="flex flex-wrap gap-2 mb-4"></div>
+                                <div id="merch-inspector-canvas" class="w-full h-52 sm:h-64 rounded-xl overflow-hidden border border-borderdark touch-none cursor-grab"></div>
+                                <p class="text-[11px] text-muted mt-2 text-center">Geser model untuk memutar merchandise 3D.</p>
                             </div>
                         </div>
                     </div>

@@ -3471,7 +3471,7 @@ export function initCinema3D(container, config) {
         const nearMerchForProx = Math.hypot(camera.position.x + 6.8, camera.position.z - 9.3) < 3.3;
         const nearCafeForProx = Math.hypot(camera.position.x - (-10.6), camera.position.z - 16.9) < 3.6;
         const nearestNpcForProx = getNearestNpc();
-        const nearestSpotForProx = getNearestSittable();
+        const nearestSpotForProx = getNearestSittable(2.4);
         const nearDryerForProx = getNearestHandDryer();
         const inAudForProx =
             camera.position.x >= audStartX - 0.8 &&
@@ -3515,12 +3515,12 @@ export function initCinema3D(container, config) {
                 label: isChargingPhone ? 'Cabut Kabel Cas' : 'Colok Kabel Cas',
                 type: 'charger',
             };
-        } else if (nearestNpcForProx) {
-            proxKey = `npc:${nearestNpcForProx.label}:${nearestNpcForProx.group.position.x.toFixed(1)}:${nearestNpcForProx.group.position.z.toFixed(1)}`;
-            proxPayload = { near: true, isOpen: false, label: `Bicara dengan ${nearestNpcForProx.label}`, type: 'npc' };
         } else if (nearestSpotForProx) {
             proxKey = `seat:${nearestSpotForProx.label}:${nearestSpotForProx.x}:${nearestSpotForProx.z}`;
             proxPayload = { near: true, isOpen: false, label: `Duduk di ${nearestSpotForProx.label}`, type: 'seat' };
+        } else if (nearestNpcForProx) {
+            proxKey = `npc:${nearestNpcForProx.label}:${nearestNpcForProx.group.position.x.toFixed(1)}:${nearestNpcForProx.group.position.z.toFixed(1)}`;
+            proxPayload = { near: true, isOpen: false, label: `Bicara dengan ${nearestNpcForProx.label}`, type: 'npc' };
         } else if (nearDryerForProx) {
             proxKey = 'dryer';
             proxPayload = { near: true, isOpen: false, label: 'Gunakan Pengering Tangan', type: 'dryer' };
