@@ -23,9 +23,9 @@
         <div class="hero-slide {{ $idx === 0 ? '' : 'hidden' }}" data-hero-index="{{ $idx }}" data-hero-title="{{ $hero->title }}">
             {{-- Wide Backdrop (diambil versi landscape dari TMDB, fallback poster blur) --}}
             <div class="absolute inset-0 pointer-events-none">
-                <img src="{{ $hero->poster_url }}" alt="" class="hero-backdrop-img w-full h-full object-cover object-center opacity-25 blur-xl scale-105 transition-all duration-500">
-                <div class="absolute inset-0 bg-gradient-to-r from-[#0B0B0D] via-[#0B0B0D]/85 to-[#0B0B0D]/40"></div>
-                <div class="absolute inset-0 bg-gradient-to-t from-[#0B0B0D] via-transparent to-[#0B0B0D]/55"></div>
+                <img src="{{ $hero->poster_url }}" alt="" class="hero-backdrop-img w-full h-full object-cover object-center opacity-30 sm:opacity-25 blur-xl scale-105 transition-all duration-500">
+                <div class="absolute inset-0 bg-gradient-to-r from-[#0B0B0D]/95 via-[#0B0B0D]/75 to-[#0B0B0D]/35"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-[#0B0B0D] via-[#0B0B0D]/35 to-[#0B0B0D]/55"></div>
             </div>
 
             <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-7 pb-12 sm:pt-10 sm:pb-16 md:py-16 relative">
@@ -61,7 +61,7 @@
                         @endif
 
                         @if($hero->showtimes->count())
-                        <div class="pt-1">
+                        <div class="hidden sm:block pt-1">
                             <p class="text-[11px] uppercase tracking-widest text-muted mb-2">Jadwal Terdekat</p>
                             <div class="flex flex-wrap gap-2">
                                 @foreach($hero->showtimes->take(4) as $s)
@@ -197,18 +197,18 @@
             </span>
         </div>
 
-        <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-5 lg:gap-6 hide-scrollbar">
+        <div id="now-showing-carousel" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory py-3 -mx-4 pl-5 pr-4 sm:mx-0 sm:px-0 sm:py-0 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-5 lg:gap-6 hide-scrollbar">
             @foreach($nowShowing as $m)
             @php
                 $studioTypes = $m->showtimes->pluck('studio.studio_type')->filter()->unique()->values();
                 $isToday = in_array($m->id, $todayIds);
             @endphp
             <a href="{{ route('guest.movie', $m) }}"
-               class="movie-card group lux-card overflow-hidden flex flex-col shrink-0 w-[68%] sm:w-auto snap-start hover:border-gold/60 hover:-translate-y-1 transition-all duration-300"
+               class="movie-card now-showing-card group lux-card overflow-hidden flex flex-col shrink-0 w-[42vw] sm:w-auto snap-center hover:border-gold/60 sm:hover:-translate-y-1 transition-all duration-300"
                data-title="{{ strtolower($m->title) }}"
                data-genre="{{ strtolower($m->genre ?? '') }}">
                 {{-- Poster --}}
-                <div class="aspect-[2/3] bg-elevated relative overflow-hidden">
+                <div class="aspect-[3/4] sm:aspect-[2/3] bg-elevated relative overflow-hidden">
                     <img src="{{ $m->poster_url }}" alt="{{ $m->title }}"
                          class="w-full h-full object-cover group-hover:scale-105 transition duration-500" loading="lazy">
                     <div class="absolute inset-0 bg-gradient-to-t from-[#17171B] via-transparent to-black/30"></div>
@@ -244,15 +244,15 @@
                 </div>
 
                 {{-- Card Body --}}
-                <div class="p-3 sm:p-4 flex-1 flex flex-col justify-between">
+                <div class="p-2.5 sm:p-4 flex-1 flex flex-col justify-between">
                     <div>
-                        <h3 class="font-bold text-xs sm:text-base leading-snug text-white group-hover:text-gold transition line-clamp-2">
+                        <h3 class="font-bold text-[11px] sm:text-base leading-snug text-white group-hover:text-gold transition line-clamp-2">
                             {{ $m->title }}
                         </h3>
-                        <p class="text-[11px] sm:text-xs text-muted mt-1">{{ $m->genre }} • {{ $m->duration }} mnt</p>
+                        <p class="text-[10px] sm:text-xs text-muted mt-0.5 sm:mt-1 truncate">{{ $m->genre }} • {{ $m->duration }} mnt</p>
 
                         @if($m->showtimes->count())
-                        <div class="mt-3 flex flex-wrap gap-1.5">
+                        <div class="hidden sm:flex mt-3 flex-wrap gap-1.5">
                             @foreach($m->showtimes->take(3) as $s)
                             <span class="text-[10px] px-2 py-0.5 rounded font-mono {{ $s->showtime_date->isToday() ? 'bg-successx/15 text-successx border border-successx/40' : 'bg-elevated text-secondarytext border border-borderdark' }}">
                                 {{ substr($s->start_time, 0, 5) }}
@@ -265,8 +265,8 @@
                         @endif
                     </div>
 
-                    <div class="mt-4 pt-3 border-t border-borderdark/60 flex items-center justify-between text-xs font-semibold text-gold">
-                        <span>Lihat Detail &amp; Jadwal</span>
+                    <div class="mt-2 sm:mt-4 pt-2 sm:pt-3 border-t border-borderdark/60 flex items-center justify-between text-[10px] sm:text-xs font-semibold text-gold">
+                        <span>Detail &amp; Jadwal</span>
                         <span class="group-hover:translate-x-1 transition-transform">→</span>
                     </div>
                 </div>
@@ -292,14 +292,14 @@
             </span>
         </div>
 
-        <div id="coming-soon-grid" class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-5 lg:gap-6 hide-scrollbar">
+        <div id="coming-soon-grid" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 pl-5 pr-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-5 lg:gap-6 hide-scrollbar">
             @foreach($comingSoon as $idx => $m)
             <a href="{{ route('guest.movie', $m) }}"
-               class="movie-card coming-soon-card group lux-card overflow-hidden flex flex-col shrink-0 w-[68%] sm:w-auto snap-start hover:border-gold/50 hover:-translate-y-1 transition-all duration-300 {{ $idx >= 12 ? 'sm:hidden' : '' }}"
+               class="movie-card coming-soon-card group lux-card overflow-hidden flex flex-col shrink-0 w-[42vw] sm:w-auto snap-start hover:border-gold/50 hover:-translate-y-1 transition-all duration-300 {{ $idx >= 12 ? 'sm:hidden' : '' }}"
                data-cs-index="{{ $idx }}"
                data-title="{{ strtolower($m->title) }}"
                data-genre="{{ strtolower($m->genre ?? '') }}">
-                <div class="aspect-[2/3] bg-elevated relative overflow-hidden">
+                <div class="aspect-[3/4] sm:aspect-[2/3] bg-elevated relative overflow-hidden">
                     <img src="{{ $m->poster_url }}" alt="{{ $m->title }}"
                          class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition duration-500" loading="lazy">
                     <div class="absolute inset-0 bg-gradient-to-t from-[#17171B] via-transparent to-black/30"></div>
@@ -314,16 +314,16 @@
                         </span>
                     </div>
                 </div>
-                <div class="p-4 flex-1 flex flex-col justify-between">
+                <div class="p-2.5 sm:p-4 flex-1 flex flex-col justify-between">
                     <div>
-                        <h3 class="font-bold text-sm sm:text-base leading-snug text-white group-hover:text-gold transition line-clamp-2">
+                        <h3 class="font-bold text-[11px] sm:text-base leading-snug text-white group-hover:text-gold transition line-clamp-2">
                             {{ $m->title }}
                         </h3>
-                        <p class="text-xs text-muted mt-1.5">{{ $m->genre }} • {{ $m->duration }} mnt</p>
+                        <p class="text-[10px] sm:text-xs text-muted mt-0.5 sm:mt-1.5 truncate">{{ $m->genre }} • {{ $m->duration }} mnt</p>
                     </div>
-                    <div class="mt-4 pt-3 border-t border-borderdark/60 flex items-center justify-between text-xs">
-                        <span class="text-gold font-semibold">Rilis {{ $m->release_date?->format('d M Y') ?? 'Segera' }}</span>
-                        <span class="text-secondarytext group-hover:text-gold transition">Detail →</span>
+                    <div class="mt-2 sm:mt-4 pt-2 sm:pt-3 border-t border-borderdark/60 flex items-center justify-between text-[10px] sm:text-xs">
+                        <span class="text-gold font-semibold truncate">{{ $m->release_date?->format('d M Y') ?? 'Segera' }}</span>
+                        <span class="text-secondarytext group-hover:text-gold transition shrink-0">→</span>
                     </div>
                 </div>
             </a>
@@ -362,9 +362,14 @@
             <p class="text-sm text-muted mt-1 ml-3.5">Geser daftar studio, lalu klik salah satu untuk melihat detail kelasnya (VIP, Regular, IMAX, dll.)</p>
         </div>
 
-        <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 hide-scrollbar">
+        <div class="flex gap-3.5 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 pl-6 pr-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 hide-scrollbar">
             @foreach($studios as $studio)
             @php
+                $studioBg = match ($studio->studio_type) {
+                    'VIP', 'Premiere' => asset('images/studios/vip-studio.jpg'),
+                    'IMAX', 'Dolby' => asset('images/studios/imax-studio.jpg'),
+                    default => asset('images/studios/regular-studio.jpg'),
+                };
                 $features = match ($studio->studio_type) {
                     'VIP' => [
                         'Kursi recliner elektrik dengan sandaran kaki',
@@ -399,21 +404,23 @@
                 };
             @endphp
             <button type="button"
-                    class="studio-card lux-card p-5 text-left shrink-0 w-[78%] sm:w-auto snap-start hover:border-gold/40 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between cursor-pointer"
+                    class="studio-card relative overflow-hidden lux-card p-5 text-left shrink-0 w-[86vw] sm:w-auto snap-start hover:border-gold/40 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between cursor-pointer group"
                     data-studio-id="{{ $studio->id }}">
-                <div>
+                <img src="{{ $studioBg }}" alt="{{ $studio->studio_type }}" class="absolute inset-0 w-full h-full object-cover opacity-35 group-hover:opacity-45 group-hover:scale-105 transition duration-500 pointer-events-none">
+                <div class="absolute inset-0 bg-gradient-to-t from-[#0D0D11] via-[#131318]/80 to-[#131318]/65 pointer-events-none"></div>
+                <div class="relative z-10">
                     <div class="flex items-center justify-between gap-2 mb-3">
-                        <span class="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-gold/15 text-gold border border-gold/30">
+                        <span class="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-gold/15 text-gold border border-gold/30 backdrop-blur-sm">
                             {{ $studio->studio_type }}
                         </span>
-                        <span class="text-xs text-muted font-mono">{{ $studio->active_seats_count ?: $studio->capacity }} Kursi</span>
+                        <span class="text-xs text-primarytext/80 font-mono">{{ $studio->active_seats_count ?: $studio->capacity }} Kursi</span>
                     </div>
-                    <h3 class="font-bold text-base text-primarytext">{{ $studio->name }}</h3>
+                    <h3 class="font-bold text-base text-white">{{ $studio->name }}</h3>
                     <p class="text-xs text-secondarytext mt-2 leading-relaxed">
                         {{ $studio->description ?: 'Dilengkapi proyektor resolusi tinggi, sistem audio surround, dan tata kursi ergonomis.' }}
                     </p>
                 </div>
-                <div class="mt-4 pt-3 border-t border-borderdark/60 flex items-center justify-between text-xs font-semibold text-gold">
+                <div class="relative z-10 mt-4 pt-3 border-t border-borderdark/60 flex items-center justify-between text-xs font-semibold text-gold">
                     <span>Lihat Detail Studio</span>
                     <span class="group-hover:translate-x-1 transition-transform">→</span>
                 </div>
@@ -510,6 +517,38 @@
             });
         });
     });
+
+    // Mobile Coverflow Carousel untuk Sedang Tayang (card tengah menonjol di depan, kiri & kanan di belakang)
+    (function () {
+        const carousel = document.getElementById('now-showing-carousel');
+        const cards = Array.from(document.querySelectorAll('.now-showing-card'));
+        if (!carousel || !cards.length) return;
+
+        function updateCoverflow() {
+            if (window.innerWidth >= 640) {
+                cards.forEach((c) => {
+                    c.style.transform = '';
+                    c.style.opacity = '';
+                    c.style.zIndex = '';
+                });
+                return;
+            }
+            const centerX = carousel.scrollLeft + carousel.clientWidth / 2;
+            cards.forEach((c) => {
+                const cCenter = c.offsetLeft + c.offsetWidth / 2;
+                const distRatio = Math.min(1, Math.abs(centerX - cCenter) / (c.offsetWidth * 0.95));
+                const scale = 1.05 - distRatio * 0.17;
+                const opacity = 1 - distRatio * 0.38;
+                c.style.transform = `scale(${scale.toFixed(3)})`;
+                c.style.opacity = opacity.toFixed(2);
+                c.style.zIndex = String(Math.round((1 - distRatio) * 20));
+            });
+        }
+
+        carousel.addEventListener('scroll', () => requestAnimationFrame(updateCoverflow), { passive: true });
+        window.addEventListener('resize', updateCoverflow);
+        updateCoverflow();
+    })();
 
     // Fetch wide landscape backdrop dari TMDB untuk background Sorotan Hero (versi panjang)
     heroSlides.forEach(async (slide) => {
