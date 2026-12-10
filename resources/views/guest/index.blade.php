@@ -269,10 +269,23 @@
                         min-height: 300px;
                     }
 
+                    #phone-3d-modal .phone-shell.phone-opening {
+                        animation: phone-open-from-hand 360ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+                    }
+
+                    @keyframes phone-open-from-hand {
+                        from { opacity: 0.5; transform: translate(32vw, 24vh) scale(0.18); }
+                        to { opacity: 1; transform: translate(0, 0) scale(1); }
+                    }
+
                     #phone-3d-modal .phone-app-frame,
                     #phone-3d-modal iframe,
-                    #phone-3d-modal video {
+                    #phone-3d-modal img {
                         touch-action: pan-y;
+                    }
+
+                    @media (prefers-reduced-motion: reduce) {
+                        #phone-3d-modal .phone-shell.phone-opening { animation-duration: 1ms; }
                     }
 
                     @supports (height: 100dvh) {
@@ -563,7 +576,7 @@
                             </div>
                         </div>
                         <div id="phone-3d-modal" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-sm p-3 sm:p-6 items-center justify-center">
-                            <div class="phone-shell rounded-[2rem] border-4 border-gold/70 bg-[#111114] p-3 shadow-2xl flex flex-col overflow-hidden">
+                            <div id="phone-shell" class="phone-shell rounded-[2rem] border-4 border-gold/70 bg-[#111114] p-3 shadow-2xl flex flex-col overflow-hidden">
                                 <div class="flex justify-center pb-2" aria-hidden="true">
                                     <span class="w-16 h-1.5 rounded-full bg-neutral-700"></span>
                                 </div>
@@ -589,7 +602,7 @@
                                         <button type="button" data-phone-app="tiktok" class="rounded-2xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
                                             <span class="w-11 h-11 rounded-xl bg-black border border-white/20 text-white flex items-center justify-center text-lg font-bold">♪</span>
                                             <span class="block font-semibold text-sm mt-3">TikTok</span>
-                                            <span class="block text-[11px] text-muted mt-1">Video embed publik</span>
+                                            <span class="block text-[11px] text-muted mt-1">Playlist publik</span>
                                         </button>
                                         <button type="button" data-phone-app="camera" class="rounded-2xl border border-borderdark bg-elevated p-4 text-left hover:border-gold col-span-2">
                                             <span class="w-11 h-11 rounded-xl bg-neutral-800 text-white flex items-center justify-center">
@@ -598,8 +611,8 @@
                                                     <circle cx="12" cy="13" r="3"/>
                                                 </svg>
                                             </span>
-                                            <span class="font-semibold text-sm ml-3">Kamera belakang</span>
-                                            <span class="text-[11px] text-muted ml-3">Minta izin kamera saat dibuka</span>
+                                            <span class="font-semibold text-sm ml-3">Kamera game</span>
+                                            <span class="text-[11px] text-muted ml-3">Ambil foto suasana bioskop</span>
                                         </button>
                                     </div>
                                 </div>
@@ -609,12 +622,10 @@
                                     <div class="phone-app-frame relative flex-1 min-h-0 rounded-xl overflow-hidden bg-black border border-borderdark">
                                         <iframe id="phone-youtube-frame" class="hidden absolute inset-0 w-full h-full border-0" title="YouTube embed" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
                                         <iframe id="phone-tiktok-frame" class="hidden absolute inset-0 w-full h-full border-0" title="TikTok embed" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-                                        <video id="phone-camera-video" class="hidden absolute inset-0 w-full h-full object-cover" autoplay muted playsinline></video>
-                                        <img id="phone-camera-photo" class="hidden absolute inset-0 w-full h-full object-contain bg-black" alt="Foto dari kamera belakang">
+                                        <img id="phone-camera-photo" class="hidden absolute inset-0 w-full h-full object-contain bg-black" alt="Foto dari kamera game">
                                         <p id="phone-app-message" class="absolute inset-0 flex items-center justify-center p-5 text-center text-xs text-secondarytext"></p>
                                         <div id="phone-camera-controls" class="hidden absolute inset-x-0 bottom-3 z-10 justify-center gap-2">
                                             <button type="button" id="btn-phone-camera-capture" class="rounded-full bg-white px-4 py-2 text-xs font-bold text-black shadow-lg">Ambil foto</button>
-                                            <button type="button" id="btn-phone-camera-retake" class="hidden rounded-full bg-white px-4 py-2 text-xs font-bold text-black shadow-lg">Foto baru</button>
                                         </div>
                                     </div>
                                 </div>
@@ -1213,12 +1224,11 @@
         const phoneAppMessage = document.getElementById('phone-app-message');
         const phoneYoutubeFrame = document.getElementById('phone-youtube-frame');
         const phoneTiktokFrame = document.getElementById('phone-tiktok-frame');
-        const phoneCameraVideo = document.getElementById('phone-camera-video');
         const phoneCameraPhoto = document.getElementById('phone-camera-photo');
         const phoneCameraControls = document.getElementById('phone-camera-controls');
         const phoneCameraCaptureButton = document.getElementById('btn-phone-camera-capture');
-        const phoneCameraRetakeButton = document.getElementById('btn-phone-camera-retake');
         const phoneHomeButton = document.getElementById('btn-phone-home');
+        const phoneShell = document.getElementById('phone-shell');
         const merchSelectionGrid = document.getElementById('merch-selection-grid');
         const merchInspectorPanel = document.getElementById('merch-inspector-panel');
         const inspectorHost = document.getElementById('merch-inspector-canvas');
@@ -1239,8 +1249,6 @@
         };
         const purchasedMerch = new Set();
         let selectedMerchKey = null;
-        let phoneCameraStream = null;
-        let selectedPhoneApp = null;
 
         const showModal = (modal) => {
             modal?.classList.remove('hidden');
@@ -1255,25 +1263,20 @@
         };
 
         const stopPhoneMedia = () => {
-            phoneCameraStream?.getTracks().forEach((track) => track.stop());
-            phoneCameraStream = null;
-            if (phoneCameraVideo) phoneCameraVideo.srcObject = null;
             [phoneYoutubeFrame, phoneTiktokFrame].forEach((frame) => {
                 if (!frame) return;
                 frame.removeAttribute('src');
                 frame.classList.add('hidden');
             });
-            phoneCameraVideo?.classList.add('hidden');
             phoneCameraPhoto?.classList.add('hidden');
             phoneCameraPhoto?.removeAttribute('src');
             phoneCameraControls?.classList.add('hidden');
-            phoneCameraCaptureButton?.classList.remove('hidden');
-            phoneCameraRetakeButton?.classList.add('hidden');
+            if (phoneCameraCaptureButton) phoneCameraCaptureButton.textContent = 'Ambil foto';
         };
         const closePhone = () => {
             hideModal(phoneModal);
             stopPhoneMedia();
-            selectedPhoneApp = null;
+            phoneShell?.classList.remove('phone-opening');
             phoneAppScreen?.classList.add('hidden');
             phoneHome?.classList.remove('hidden');
             phoneHomeButton?.classList.add('hidden');
@@ -1282,7 +1285,6 @@
         };
         const openPhoneHome = () => {
             stopPhoneMedia();
-            selectedPhoneApp = null;
             phoneAppScreen?.classList.add('hidden');
             phoneHome?.classList.remove('hidden');
             phoneHomeButton?.classList.add('hidden');
@@ -1293,10 +1295,9 @@
             phoneAppMessage.textContent = message;
             phoneAppMessage.classList.remove('hidden');
         };
-        const openPhoneApp = async (app) => {
+        const openPhoneApp = (app) => {
             if (!phoneAppScreen || !phoneAppTitle || !phoneAppDescription || !phoneAppMessage) return;
             stopPhoneMedia();
-            selectedPhoneApp = app;
             phoneHome?.classList.add('hidden');
             phoneAppScreen.classList.remove('hidden');
             phoneHomeButton?.classList.remove('hidden');
@@ -1317,42 +1318,23 @@
 
             if (app === 'tiktok') {
                 phoneAppTitle.textContent = 'TikTok';
-                phoneAppDescription.textContent = 'Video publik dari pemutar embed TikTok.';
-                phoneTiktokFrame.src = 'https://www.tiktok.com/player/v1/6718335390845095173?controls=1&description=1&music_info=1&rel=1';
+                phoneAppDescription.textContent = 'Playlist publik dari pemutar resmi TikTok. Navigasi video tersedia di pemutar.';
+                phoneTiktokFrame.src = 'https://www.tiktok.com/player/v1?listType=playlist&list=7406801038122011423&controls=1&description=1&music_info=1&rel=1';
                 phoneTiktokFrame.classList.remove('hidden');
                 return;
             }
 
             if (app === 'camera') {
-                phoneAppTitle.textContent = 'Kamera belakang';
-                phoneAppDescription.textContent = 'Kamera belakang saja. Izin kamera diminta oleh browser.';
-                showPhoneAppMessage('Meminta izin kamera belakang...');
+                phoneAppTitle.textContent = 'Kamera';
+                phoneAppDescription.textContent = 'Foto diambil dari tampilan game. Arahkan pandangan sebelum membuka kamera.';
                 try {
-                    if (!navigator.mediaDevices?.getUserMedia) {
-                        throw new Error('Kamera membutuhkan browser yang mendukung media dan koneksi HTTPS.');
-                    }
-                    const stream = await navigator.mediaDevices.getUserMedia({
-                        audio: false,
-                        video: { facingMode: { exact: 'environment' } },
-                    });
-                    if (selectedPhoneApp !== 'camera' || phoneModal?.classList.contains('hidden')) {
-                        stream.getTracks().forEach((track) => track.stop());
-                        return;
-                    }
-                    phoneCameraStream = stream;
-                    phoneCameraVideo.srcObject = stream;
-                    phoneCameraVideo.classList.remove('hidden');
+                    phoneCameraPhoto.src = window.comsCinema3D.captureStudioPhoto();
+                    phoneCameraPhoto.classList.remove('hidden');
                     phoneCameraControls?.classList.remove('hidden');
                     phoneCameraControls?.classList.add('flex');
                     phoneAppMessage.classList.add('hidden');
-                    await phoneCameraVideo.play();
                 } catch (error) {
-                    const message = error.name === 'NotAllowedError'
-                        ? 'Izin kamera ditolak. Izinkan kamera di browser lalu coba lagi.'
-                        : error.name === 'NotFoundError' || error.name === 'OverconstrainedError'
-                            ? 'Kamera belakang tidak tersedia di perangkat ini.'
-                            : error.message || 'Kamera tidak dapat dibuka.';
-                    showPhoneAppMessage(message);
+                    showPhoneAppMessage(error.message || 'Kamera game tidak dapat mengambil foto.');
                 }
             }
         };
@@ -1361,6 +1343,8 @@
             openPhoneHome();
             showModal(phoneModal);
             window.comsCinema3D?.setPhoneActive(true);
+            phoneShell?.classList.remove('phone-opening');
+            requestAnimationFrame(() => phoneShell?.classList.add('phone-opening'));
         };
 
         const updateSelectedMerchPurchaseButton = () => {
@@ -1428,30 +1412,15 @@
         document.getElementById('btn-phone-close')?.addEventListener('click', closePhone);
         document.getElementById('btn-phone-home')?.addEventListener('click', openPhoneHome);
         phoneCameraCaptureButton?.addEventListener('click', () => {
-            if (!phoneCameraVideo?.videoWidth || !phoneCameraVideo.videoHeight || !phoneCameraPhoto) {
-                showPhoneAppMessage('Kamera belum siap. Coba lagi sebentar.');
-                return;
+            try {
+                phoneCameraPhoto.src = window.comsCinema3D.captureStudioPhoto();
+                phoneCameraPhoto.classList.remove('hidden');
+                phoneAppMessage?.classList.add('hidden');
+                phoneCameraCaptureButton.textContent = 'Ambil ulang';
+            } catch (error) {
+                showPhoneAppMessage(error.message || 'Foto studio tidak dapat diambil.');
             }
-            const photoCanvas = document.createElement('canvas');
-            photoCanvas.width = phoneCameraVideo.videoWidth;
-            photoCanvas.height = phoneCameraVideo.videoHeight;
-            const photoContext = photoCanvas.getContext('2d');
-            if (!photoContext) {
-                showPhoneAppMessage('Foto tidak bisa diambil. Coba buka kamera lagi.');
-                return;
-            }
-            photoContext.drawImage(phoneCameraVideo, 0, 0, photoCanvas.width, photoCanvas.height);
-            phoneCameraPhoto.src = photoCanvas.toDataURL('image/jpeg', 0.9);
-            phoneCameraPhoto.classList.remove('hidden');
-            phoneCameraVideo.classList.add('hidden');
-            phoneCameraControls?.classList.remove('hidden');
-            phoneCameraCaptureButton?.classList.add('hidden');
-            phoneCameraRetakeButton?.classList.remove('hidden');
-            phoneCameraStream?.getTracks().forEach((track) => track.stop());
-            phoneCameraStream = null;
-            phoneCameraVideo.srcObject = null;
         });
-        phoneCameraRetakeButton?.addEventListener('click', () => openPhoneApp('camera'));
         phoneModal?.addEventListener('click', (e) => {
             if (e.target === phoneModal) closePhone();
         });
