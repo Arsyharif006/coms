@@ -3870,6 +3870,9 @@ function getNpcReply(npc) {
         toggleDrink: () => toggleDrinkHand(),
         toggleChargingPhone: () => toggleChargingPhone(),
         setPhoneActive: (active) => { phoneUiActive = Boolean(active); },
+        getPhoneYoutubeEmbedUrl: () => tmdbScreenState.primaryTrailerKey
+            ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(tmdbScreenState.primaryTrailerKey)}?playsinline=1&rel=0&controls=1`
+            : null,
         buyMerch: (key) => buyMerch(key),
         inspectMerch: (key, host) => inspectMerch(key, host),
         buyPopcorn: () => buyPopcornFromCafe(),

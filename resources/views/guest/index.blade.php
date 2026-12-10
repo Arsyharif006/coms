@@ -228,7 +228,8 @@
                     #cinema-3d-stage.watching #cinema-3d-crosshair,
                     #cinema-3d-stage.watching #ticket-3d-modal,
                     #cinema-3d-stage.watching #merch-3d-modal,
-                    #cinema-3d-stage.watching #cafe-3d-modal { display: none !important; }
+                    #cinema-3d-stage.watching #cafe-3d-modal,
+                    #cinema-3d-stage.watching #phone-3d-modal { display: none !important; }
                     #cinema-3d-stage.watching #btn-3d-stop-trailer { display: flex; }
                     /* Tombol 3D: ikon mewarisi warna teks tombol (palet hitam-emas) */
                     #cinema-3d-viewport button svg { color: inherit; }
@@ -256,15 +257,32 @@
                     }
 
                     #merch-3d-modal > div,
-                    #cafe-3d-modal > div {
+                    #cafe-3d-modal > div,
+                    #phone-3d-modal > .phone-shell {
                         max-height: calc(100vh - 2rem);
                         overflow-y: auto;
+                    }
+
+                    #phone-3d-modal > .phone-shell {
+                        width: min(390px, 92vw);
+                        height: min(760px, 88vh);
+                        min-height: 300px;
+                    }
+
+                    #phone-3d-modal .phone-app-frame,
+                    #phone-3d-modal iframe,
+                    #phone-3d-modal video {
+                        touch-action: pan-y;
                     }
 
                     @supports (height: 100dvh) {
                         #merch-3d-modal > div,
                         #cafe-3d-modal > div {
                             max-height: calc(100dvh - 2rem);
+                        }
+
+                        #phone-3d-modal > .phone-shell {
+                            height: min(760px, 88dvh);
                         }
                     }
 
@@ -287,15 +305,10 @@
                             padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
                         }
 
-                        #merch-inspector-header {
-                            position: sticky;
-                            top: 0;
-                            z-index: 1;
-                            padding-top: 0.25rem;
-                            background: #111114;
+                        #phone-3d-modal > .phone-shell {
+                            height: 92vh;
+                            max-height: 92vh;
                         }
-
-                        #merch-inspector-canvas { height: min(32vh, 150px); }
                     }
                 </style>
                 <div id="cinema-3d-stage" class="flex flex-col gap-3 bg-card rounded-xl">
@@ -405,6 +418,14 @@
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
                                     <path d="M8 7v5M16 7v5M6 12h12v2a6 6 0 0 1-6 6v2"/>
                                     <path d="M9 3v4M15 3v4"/>
+                                </svg>
+                            </button>
+
+                            <button type="button" id="btn-3d-phone" aria-label="Main HP" title="Buka HP"
+                                    class="hidden pointer-events-auto absolute bottom-36 right-20 z-20 w-14 h-14 rounded-full btn-3d-round shadow-xl active:scale-95 transition select-none flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
+                                    <rect x="6" y="2.5" width="12" height="19" rx="2"/>
+                                    <path d="M10 5h4M11 18.5h2"/>
                                 </svg>
                             </button>
 
@@ -535,13 +556,66 @@
                                         </svg><span class="block font-semibold mt-2">Ganci</span><span class="text-xs text-muted">Ganci klaper</span>
                                     </button>
                                 </div>
-                                {{-- Mode inspect: hanya kanvas besar yang bisa diputar + tombol Kembali --}}
+                                {{-- Mode inspect: tutup popup untuk kembali memilih merchandise --}}
                                 <div id="merch-inspector-panel" class="hidden">
                                     <div id="merch-inspector-canvas" class="w-full rounded-xl overflow-hidden border border-borderdark touch-none cursor-grab"></div>
-                                    <div class="flex justify-center mt-4">
-                                        <button type="button" id="btn-back-to-merch" class="rounded-lg border border-gold/40 px-5 py-2 text-sm font-semibold text-gold hover:bg-gold hover:text-black transition">
-                                            ‹ Kembali
+                                </div>
+                            </div>
+                        </div>
+                        <div id="phone-3d-modal" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-sm p-3 sm:p-6 items-center justify-center">
+                            <div class="phone-shell rounded-[2rem] border-4 border-gold/70 bg-[#111114] p-3 shadow-2xl flex flex-col overflow-hidden">
+                                <div class="flex justify-center pb-2" aria-hidden="true">
+                                    <span class="w-16 h-1.5 rounded-full bg-neutral-700"></span>
+                                </div>
+                                <div class="flex items-center justify-between gap-2 pb-3 border-b border-borderdark">
+                                    <button type="button" id="btn-phone-home" class="hidden rounded-lg border border-borderdark px-2.5 py-1.5 text-xs text-gold hover:bg-elevated">
+                                        Aplikasi
+                                    </button>
+                                    <p id="phone-app-title" class="font-bold text-sm text-gold text-center flex-1">HP</p>
+                                    <button type="button" id="btn-phone-close" aria-label="Tutup HP" title="Tutup HP"
+                                            class="w-9 h-9 rounded-full border border-gold/50 text-gold flex items-center justify-center hover:bg-gold hover:text-black">
+                                        <span aria-hidden="true" class="text-xl leading-none">×</span>
+                                    </button>
+                                </div>
+
+                                <div id="phone-app-home" class="flex-1 min-h-0 flex flex-col justify-center">
+                                    <p class="text-xs text-secondarytext text-center mb-5">Pilih aplikasi. Layar ini tidak menyediakan pencarian atau kolom teks.</p>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <button type="button" data-phone-app="youtube" class="rounded-2xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
+                                            <span class="w-11 h-11 rounded-xl bg-red-600 text-white flex items-center justify-center text-lg font-bold">▶</span>
+                                            <span class="block font-semibold text-sm mt-3">YouTube</span>
+                                            <span class="block text-[11px] text-muted mt-1">Trailer film</span>
                                         </button>
+                                        <button type="button" data-phone-app="tiktok" class="rounded-2xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
+                                            <span class="w-11 h-11 rounded-xl bg-black border border-white/20 text-white flex items-center justify-center text-lg font-bold">♪</span>
+                                            <span class="block font-semibold text-sm mt-3">TikTok</span>
+                                            <span class="block text-[11px] text-muted mt-1">Video embed publik</span>
+                                        </button>
+                                        <button type="button" data-phone-app="camera" class="rounded-2xl border border-borderdark bg-elevated p-4 text-left hover:border-gold col-span-2">
+                                            <span class="w-11 h-11 rounded-xl bg-neutral-800 text-white flex items-center justify-center">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+                                                    <path d="M14 4h-4L8 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-4l-2-3Z"/>
+                                                    <circle cx="12" cy="13" r="3"/>
+                                                </svg>
+                                            </span>
+                                            <span class="font-semibold text-sm ml-3">Kamera belakang</span>
+                                            <span class="text-[11px] text-muted ml-3">Minta izin kamera saat dibuka</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="phone-app-screen" class="hidden flex-1 min-h-0 flex-col pt-3">
+                                    <p id="phone-app-description" class="text-[11px] text-secondarytext mb-2"></p>
+                                    <div class="phone-app-frame relative flex-1 min-h-0 rounded-xl overflow-hidden bg-black border border-borderdark">
+                                        <iframe id="phone-youtube-frame" class="hidden absolute inset-0 w-full h-full border-0" title="YouTube embed" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                                        <iframe id="phone-tiktok-frame" class="hidden absolute inset-0 w-full h-full border-0" title="TikTok embed" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                                        <video id="phone-camera-video" class="hidden absolute inset-0 w-full h-full object-cover" autoplay muted playsinline></video>
+                                        <img id="phone-camera-photo" class="hidden absolute inset-0 w-full h-full object-contain bg-black" alt="Foto dari kamera belakang">
+                                        <p id="phone-app-message" class="absolute inset-0 flex items-center justify-center p-5 text-center text-xs text-secondarytext"></p>
+                                        <div id="phone-camera-controls" class="hidden absolute inset-x-0 bottom-3 z-10 justify-center gap-2">
+                                            <button type="button" id="btn-phone-camera-capture" class="rounded-full bg-white px-4 py-2 text-xs font-bold text-black shadow-lg">Ambil foto</button>
+                                            <button type="button" id="btn-phone-camera-retake" class="hidden rounded-full bg-white px-4 py-2 text-xs font-bold text-black shadow-lg">Foto baru</button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1128,8 +1202,23 @@
 
         const btnDrink3d = document.getElementById('btn-3d-drink');
         const btnCharge3d = document.getElementById('btn-3d-charge');
+        const btnPhone3d = document.getElementById('btn-3d-phone');
         const merchModal = document.getElementById('merch-3d-modal');
         const cafeModal = document.getElementById('cafe-3d-modal');
+        const phoneModal = document.getElementById('phone-3d-modal');
+        const phoneHome = document.getElementById('phone-app-home');
+        const phoneAppScreen = document.getElementById('phone-app-screen');
+        const phoneAppTitle = document.getElementById('phone-app-title');
+        const phoneAppDescription = document.getElementById('phone-app-description');
+        const phoneAppMessage = document.getElementById('phone-app-message');
+        const phoneYoutubeFrame = document.getElementById('phone-youtube-frame');
+        const phoneTiktokFrame = document.getElementById('phone-tiktok-frame');
+        const phoneCameraVideo = document.getElementById('phone-camera-video');
+        const phoneCameraPhoto = document.getElementById('phone-camera-photo');
+        const phoneCameraControls = document.getElementById('phone-camera-controls');
+        const phoneCameraCaptureButton = document.getElementById('btn-phone-camera-capture');
+        const phoneCameraRetakeButton = document.getElementById('btn-phone-camera-retake');
+        const phoneHomeButton = document.getElementById('btn-phone-home');
         const merchSelectionGrid = document.getElementById('merch-selection-grid');
         const merchInspectorPanel = document.getElementById('merch-inspector-panel');
         const inspectorHost = document.getElementById('merch-inspector-canvas');
@@ -1150,6 +1239,8 @@
         };
         const purchasedMerch = new Set();
         let selectedMerchKey = null;
+        let phoneCameraStream = null;
+        let selectedPhoneApp = null;
 
         const showModal = (modal) => {
             modal?.classList.remove('hidden');
@@ -1161,6 +1252,115 @@
         };
         const syncHandButton = (button, holding) => {
             setRoundBtnActive(button, holding);
+        };
+
+        const stopPhoneMedia = () => {
+            phoneCameraStream?.getTracks().forEach((track) => track.stop());
+            phoneCameraStream = null;
+            if (phoneCameraVideo) phoneCameraVideo.srcObject = null;
+            [phoneYoutubeFrame, phoneTiktokFrame].forEach((frame) => {
+                if (!frame) return;
+                frame.removeAttribute('src');
+                frame.classList.add('hidden');
+            });
+            phoneCameraVideo?.classList.add('hidden');
+            phoneCameraPhoto?.classList.add('hidden');
+            phoneCameraPhoto?.removeAttribute('src');
+            phoneCameraControls?.classList.add('hidden');
+            phoneCameraCaptureButton?.classList.remove('hidden');
+            phoneCameraRetakeButton?.classList.add('hidden');
+        };
+        const closePhone = () => {
+            hideModal(phoneModal);
+            stopPhoneMedia();
+            selectedPhoneApp = null;
+            phoneAppScreen?.classList.add('hidden');
+            phoneHome?.classList.remove('hidden');
+            phoneHomeButton?.classList.add('hidden');
+            if (phoneAppTitle) phoneAppTitle.textContent = 'HP';
+            window.comsCinema3D?.setPhoneActive(false);
+        };
+        const openPhoneHome = () => {
+            stopPhoneMedia();
+            selectedPhoneApp = null;
+            phoneAppScreen?.classList.add('hidden');
+            phoneHome?.classList.remove('hidden');
+            phoneHomeButton?.classList.add('hidden');
+            if (phoneAppTitle) phoneAppTitle.textContent = 'HP';
+        };
+        const showPhoneAppMessage = (message) => {
+            if (!phoneAppMessage) return;
+            phoneAppMessage.textContent = message;
+            phoneAppMessage.classList.remove('hidden');
+        };
+        const openPhoneApp = async (app) => {
+            if (!phoneAppScreen || !phoneAppTitle || !phoneAppDescription || !phoneAppMessage) return;
+            stopPhoneMedia();
+            selectedPhoneApp = app;
+            phoneHome?.classList.add('hidden');
+            phoneAppScreen.classList.remove('hidden');
+            phoneHomeButton?.classList.remove('hidden');
+            phoneAppMessage.classList.add('hidden');
+
+            if (app === 'youtube') {
+                phoneAppTitle.textContent = 'YouTube';
+                phoneAppDescription.textContent = 'Trailer film • kontrol langsung dari pemutar embed.';
+                const embedUrl = window.comsCinema3D?.getPhoneYoutubeEmbedUrl();
+                if (!embedUrl) {
+                    showPhoneAppMessage('Trailer YouTube film ini belum tersedia.');
+                    return;
+                }
+                phoneYoutubeFrame.src = embedUrl;
+                phoneYoutubeFrame.classList.remove('hidden');
+                return;
+            }
+
+            if (app === 'tiktok') {
+                phoneAppTitle.textContent = 'TikTok';
+                phoneAppDescription.textContent = 'Video publik dari pemutar embed TikTok.';
+                phoneTiktokFrame.src = 'https://www.tiktok.com/player/v1/6718335390845095173?controls=1&description=1&music_info=1&rel=1';
+                phoneTiktokFrame.classList.remove('hidden');
+                return;
+            }
+
+            if (app === 'camera') {
+                phoneAppTitle.textContent = 'Kamera belakang';
+                phoneAppDescription.textContent = 'Kamera belakang saja. Izin kamera diminta oleh browser.';
+                showPhoneAppMessage('Meminta izin kamera belakang...');
+                try {
+                    if (!navigator.mediaDevices?.getUserMedia) {
+                        throw new Error('Kamera membutuhkan browser yang mendukung media dan koneksi HTTPS.');
+                    }
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        audio: false,
+                        video: { facingMode: { exact: 'environment' } },
+                    });
+                    if (selectedPhoneApp !== 'camera' || phoneModal?.classList.contains('hidden')) {
+                        stream.getTracks().forEach((track) => track.stop());
+                        return;
+                    }
+                    phoneCameraStream = stream;
+                    phoneCameraVideo.srcObject = stream;
+                    phoneCameraVideo.classList.remove('hidden');
+                    phoneCameraControls?.classList.remove('hidden');
+                    phoneCameraControls?.classList.add('flex');
+                    phoneAppMessage.classList.add('hidden');
+                    await phoneCameraVideo.play();
+                } catch (error) {
+                    const message = error.name === 'NotAllowedError'
+                        ? 'Izin kamera ditolak. Izinkan kamera di browser lalu coba lagi.'
+                        : error.name === 'NotFoundError' || error.name === 'OverconstrainedError'
+                            ? 'Kamera belakang tidak tersedia di perangkat ini.'
+                            : error.message || 'Kamera tidak dapat dibuka.';
+                    showPhoneAppMessage(message);
+                }
+            }
+        };
+        const openPhone = () => {
+            if (!phoneModal || btnPhone3d?.classList.contains('hidden')) return;
+            openPhoneHome();
+            showModal(phoneModal);
+            window.comsCinema3D?.setPhoneActive(true);
         };
 
         const updateSelectedMerchPurchaseButton = () => {
@@ -1204,6 +1404,11 @@
             setRoundBtnActive(btnCharge3d, Boolean(charging));
             btnCharge3d?.setAttribute('aria-label', charging ? 'Cabut Kabel Cas' : 'Colok Kabel Cas');
         });
+        window.addEventListener('coms-3d-seat-state', (e) => {
+            const seated = Boolean(e.detail?.seated);
+            btnPhone3d?.classList.toggle('hidden', !seated);
+            if (!seated) closePhone();
+        });
 
         btnDrink3d?.addEventListener('click', (e) => {
             e.preventDefault();
@@ -1214,6 +1419,44 @@
             e.preventDefault();
             e.stopPropagation();
             window.comsCinema3D?.toggleChargingPhone();
+        });
+        btnPhone3d?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openPhone();
+        });
+        document.getElementById('btn-phone-close')?.addEventListener('click', closePhone);
+        document.getElementById('btn-phone-home')?.addEventListener('click', openPhoneHome);
+        phoneCameraCaptureButton?.addEventListener('click', () => {
+            if (!phoneCameraVideo?.videoWidth || !phoneCameraVideo.videoHeight || !phoneCameraPhoto) {
+                showPhoneAppMessage('Kamera belum siap. Coba lagi sebentar.');
+                return;
+            }
+            const photoCanvas = document.createElement('canvas');
+            photoCanvas.width = phoneCameraVideo.videoWidth;
+            photoCanvas.height = phoneCameraVideo.videoHeight;
+            const photoContext = photoCanvas.getContext('2d');
+            if (!photoContext) {
+                showPhoneAppMessage('Foto tidak bisa diambil. Coba buka kamera lagi.');
+                return;
+            }
+            photoContext.drawImage(phoneCameraVideo, 0, 0, photoCanvas.width, photoCanvas.height);
+            phoneCameraPhoto.src = photoCanvas.toDataURL('image/jpeg', 0.9);
+            phoneCameraPhoto.classList.remove('hidden');
+            phoneCameraVideo.classList.add('hidden');
+            phoneCameraControls?.classList.remove('hidden');
+            phoneCameraCaptureButton?.classList.add('hidden');
+            phoneCameraRetakeButton?.classList.remove('hidden');
+            phoneCameraStream?.getTracks().forEach((track) => track.stop());
+            phoneCameraStream = null;
+            phoneCameraVideo.srcObject = null;
+        });
+        phoneCameraRetakeButton?.addEventListener('click', () => openPhoneApp('camera'));
+        phoneModal?.addEventListener('click', (e) => {
+            if (e.target === phoneModal) closePhone();
+        });
+        document.querySelectorAll('[data-phone-app]').forEach((button) => {
+            button.addEventListener('click', () => openPhoneApp(button.dataset.phoneApp));
         });
 
         window.addEventListener('coms-3d-merch-purchased', (e) => {
@@ -1228,7 +1471,6 @@
                 inspectSelectedMerch(button.dataset.inspectMerch);
             });
         });
-        document.getElementById('btn-back-to-merch')?.addEventListener('click', resetMerchInspector);
         buySelectedMerchButton?.addEventListener('click', () => {
             if (selectedMerchKey) window.comsCinema3D?.buyMerch(selectedMerchKey);
         });
