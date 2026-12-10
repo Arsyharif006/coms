@@ -218,11 +218,11 @@
                     #btn-3d-menu { display: none; }
                     #cinema-3d-stage.fs-active #btn-3d-menu { display: flex; }
 
-                    /* Saat menonton trailer: hanya 1 tombol icon (Berhenti Menonton) */
+                    /* Saat menonton trailer: sembunyikan semua tombol kontrol kecuali
+                       Berhenti Menonton (bawah) dan X Keluar Fullscreen (atas) */
                     #btn-3d-stop-trailer { display: none; }
                     #cinema-3d-stage.watching #cinema-3d-toolbar,
                     #cinema-3d-stage.watching #cinema-3d-zone-hud,
-                    #cinema-3d-stage.watching #btn-3d-exit-fs,
                     #cinema-3d-stage.watching #btn-3d-menu,
                     #cinema-3d-stage.watching #mobile-3d-controls,
                     #cinema-3d-stage.watching #cinema-3d-crosshair,
@@ -926,12 +926,11 @@
         document.addEventListener('fullscreenchange', onFsChange);
         document.addEventListener('webkitfullscreenchange', onFsChange);
 
-        window.addEventListener('coms-3d-trailer-start', async () => {
-            if (document.fullscreenElement) {
-                cssFullscreenActive = true;
-                try { await document.exitFullscreen(); } catch (_) {}
-                applyFullscreenUi(true);
-            }
+        window.addEventListener('coms-3d-trailer-start', () => {
+            // Tetap berada di fullscreen saat trailer diputar —
+            // hanya tombol X (Keluar Fullscreen) yang mengeluarkan pengguna dari fullscreen
+            cssFullscreenActive = true;
+            applyFullscreenUi(true);
         });
 
         btnFs?.addEventListener('click', enterFullscreenLandscape);

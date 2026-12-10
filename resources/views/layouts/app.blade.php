@@ -9,6 +9,54 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     @livewireStyles
+    {{-- Penanganan gambar poster: bila /storage/... gagal (symlink belum ada di production),
+         coba rute /poster/{id}, lalu URL eksternal cadangan dari poster-fallback.json --}}
+    <script>
+        (function () {
+            var externalMap = null;
+            var loadingMap = null;
+            var placeholder = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"><rect width="300" height="450" fill="#17171B"/><text x="150" y="235" fill="#D4AF65" font-family="Georgia,serif" font-size="30" font-weight="bold" text-anchor="middle">COMS</text></svg>');
+
+            function loadMap(cb) {
+                if (externalMap) return cb();
+                if (!loadingMap) {
+                    loadingMap = fetch('/poster-fallback.json', { cache: 'no-cache' })
+                        .then(function (r) { return r.ok ? r.json() : {}; })
+                        .then(function (j) { externalMap = j || {}; })
+                        .catch(function () { externalMap = {}; })
+                        .then(cb);
+                } else {
+                    loadingMap.then(cb);
+                }
+            }
+
+            document.addEventListener('error', function (e) {
+                var img = e.target;
+                if (!img || img.tagName !== 'IMG') return;
+                var id = img.dataset.posterId;
+                if (!id) {
+                    var m = /\/posters\/(\d+)\.jpg/.exec(img.currentSrc || img.src || '');
+                    if (!m) return;
+                    id = m[1];
+                    img.dataset.posterId = id;
+                }
+                var stage = img.dataset.posterStage || 'storage';
+
+                if (stage === 'storage') {
+                    img.dataset.posterStage = 'route';
+                    img.src = '/poster/' + id;
+                } else if (stage === 'route') {
+                    img.dataset.posterStage = 'external';
+                    loadMap(function () {
+                        img.src = externalMap[id] || placeholder;
+                    });
+                } else if (stage === 'external') {
+                    img.dataset.posterStage = 'done';
+                    img.src = placeholder;
+                }
+            }, true);
+        })();
+    </script>
 </head>
 <body class="bg-base" x-data="{ sidebarCollapsed: false }">
 <div class="flex min-h-screen">

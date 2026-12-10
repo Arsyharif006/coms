@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Movie;
 use App\Models\Seat;
+use App\Models\Showtime;
 use App\Models\Studio;
 use App\Models\TicketDetail;
 use App\Models\TicketSale;
@@ -13,12 +14,25 @@ use Illuminate\Support\Facades\Cache;
 class GuestController extends Controller
 {
     /**
+     * Sajikan file poster langsung dari storage tanpa perlu symlink public/storage
+     * (dipakai sebagai jalur cadangan bila /storage/... tidak terlayani di production).
+     */
+    public function poster(int $id)
+    {
+        $path = storage_path('app/public/posters/'.$id.'.jpg');
+        abort_unless(is_file($path), 404);
+
+        return response()->file($path, ['Cache-Control' => 'public, max-age=604800']);
+    }
+
+    /**
      * Beranda publik: daftar film (now showing + coming soon).
      */
     public function home()
     {
-        Cache::remember('movies_status_synced_' . today()->toDateString(), 300, function () {
+        Cache::remember('movies_status_synced_'.today()->toDateString(), 300, function () {
             Movie::syncStatusesFromShowtimes();
+
             return true;
         });
 
@@ -123,12 +137,13 @@ class GuestController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'studio_type', 'capacity']);
 
-        Cache::remember('movies_status_synced_' . today()->toDateString(), 300, function () {
+        Cache::remember('movies_status_synced_'.today()->toDateString(), 300, function () {
             Movie::syncStatusesFromShowtimes();
+
             return true;
         });
 
-        $todayMovieIds = \App\Models\Showtime::whereDate('showtime_date', today())
+        $todayMovieIds = Showtime::whereDate('showtime_date', today())
             ->where('status', 'scheduled')
             ->distinct()
             ->pluck('movie_id');

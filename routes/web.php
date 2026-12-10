@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [GuestController::class, 'home'])->name('guest.home');
 Route::get('/film/{movie}', [GuestController::class, 'movie'])->name('guest.movie');
 Route::get('/cek-tiket', [GuestController::class, 'index'])->name('guest.index');
+Route::get('/poster/{id}', [GuestController::class, 'poster'])->whereNumber('id')->name('guest.poster');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
