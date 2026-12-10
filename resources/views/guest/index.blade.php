@@ -872,11 +872,13 @@
         async function enterFullscreenLandscape() {
             if (!stage3d) return;
             cssFullscreenActive = true;
+            // CSS fullscreen dulu agar UI langsung penuh walau native fullscreen
+            // tidak tersedia / tidak pernah resolve (mis. di embedded browser)
+            applyFullscreenUi(true);
+
             // Saat trailer sedang diputar, native fullscreen membuat video CSS3D freeze
-            // (compositor native fullscreen menghentikan iframe cross-origin) → pakai CSS fullscreen saja
+            // (compositor native fullscreen menghentikan iframe cross-origin) → lewati
             const watchingTrailer = stage3d.classList.contains('watching');
-            // Selain saat trailer: langsung native fullscreen (desktop & HP) supaya
-            // screen.orientation.lock('landscape') di HP bisa berjalan tanpa sisi mati
             if (!watchingTrailer) {
                 try {
                     if (stage3d.requestFullscreen) {
@@ -884,19 +886,13 @@
                     } else if (stage3d.webkitRequestFullscreen) {
                         stage3d.webkitRequestFullscreen();
                     }
-                    if (screen.orientation?.lock) {
-                        await screen.orientation.lock('landscape').catch(() => {});
-                    }
                 } catch (_) {
-                    // Fallback CSS fullscreen
-                    if (screen.orientation?.lock) {
-                        screen.orientation.lock('landscape').catch(() => {});
-                    }
+                    // Fallback: CSS fullscreen sudah aktif, lanjut orientation lock saja
                 }
-            } else if (screen.orientation?.lock) {
+            }
+            if (screen.orientation?.lock) {
                 screen.orientation.lock('landscape').catch(() => {});
             }
-            applyFullscreenUi(true);
         }
 
         async function exitFullscreenLandscape() {
