@@ -202,8 +202,13 @@
                                             </span>
                                         </div>
                                         <div class="mt-2.5 pt-2 border-t border-borderdark/70 flex items-center justify-between text-[11px]">
-                                            <span class="text-warningx font-bold uppercase tracking-wide">Segera Tayang</span>
-                                            <span class="text-muted">Belum bisa dibeli</span>
+                                            @if($movie->status === 'now_showing')
+                                                <span class="text-warningx font-bold uppercase tracking-wide">Hari Lain</span>
+                                                <span class="text-muted">Hanya bisa dibeli hari ini</span>
+                                            @else
+                                                <span class="text-warningx font-bold uppercase tracking-wide">Segera Tayang</span>
+                                                <span class="text-muted">Belum bisa dibeli</span>
+                                            @endif
                                         </div>
                                     </div>
                                     @endif

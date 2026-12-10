@@ -350,7 +350,7 @@
         });
     });
 
-    // --- Hitung mundur kedaluwarsa (15 menit) ---
+    // --- Hitung mundur kedaluwarsa (10 menit) ---
     (function () {
         const el = document.getElementById('expiry-countdown');
         const expiresAt = new Date('{{ $payment->expires_at?->toIso8601String() }}').getTime();

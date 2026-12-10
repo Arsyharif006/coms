@@ -8,162 +8,477 @@ use App\Models\Studio;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
+/**
+ * Jadwal tayang harian:
+ * - 6 judul film per hari, 18 sesi per hari di 4 studio (Regular 5, Regular 5, VIP 4, IMAX 4).
+ * - Sesi pertama mulai pukul 12.00, sesi terakhir selesai paling lambat 23.59.59.
+ * - Setiap film tayang selama 3 hari berturut-turut (satu blok), lalu berganti di hari ke-4.
+ * - Film dengan transaksi terjual dipertahankan dan masuk ke blok 3 hari yang memuat tanggalnya.
+ */
 class ShowtimeSeeder extends Seeder
 {
+    /**
+     * Kuota sesi harian per tipe studio (total 18 sesi/hari).
+     */
+    private const DAILY_QUOTA = [
+        'Regular' => 5,
+        'VIP' => 4,
+        'IMAX' => 4,
+    ];
+
+    /**
+     * Harga tiket per tipe studio.
+     */
+    private const TICKET_PRICE = [
+        'Regular' => 40000,
+        'VIP' => 75000,
+        'IMAX' => 65000,
+    ];
+
+    /**
+     * Jumlah penampilan film selama satu blok 3 hari (tayang di 3 studio berbeda).
+     */
+    private const SESSIONS_PER_FILM = 3;
+
+    /**
+     * Jam mulai dan batas akhir sesi harian.
+     */
+    private const DAY_START = '12:00:00';
+
+    private const DAY_END = '23:59:59';
+
+    /**
+     * Menit bersih-bersih studio yang disertakan di akhir setiap sesi.
+     */
+    private const CLEANING_MINUTES = 10;
+
+    /**
+     * Batas total durasi 5 sesi terpanjang dalam satu studio-hari:
+     * 719 menit (12.00.00–23.59.59) − 5 × 10 menit bersih-bersih.
+     */
+    private const MAX_FIVE_FILM_MINUTES = 669;
+
     public function run(): void
     {
-        $allMovies = Movie::where('status', '!=', 'ended')->orderBy('id')->get()->values();
-        if ($allMovies->isEmpty()) {
+        $movies = Movie::where('status', '!=', 'ended')
+            ->orderByDesc('release_date')
+            ->orderBy('id')
+            ->get()
+            ->values();
+
+        if ($movies->isEmpty()) {
             return;
         }
 
         $studios = Studio::where('status', 'active')->orderBy('id')->get()->values();
+
         if ($studios->isEmpty()) {
             return;
         }
 
         $startDate = now()->startOfDay();
-        $endDate = Carbon::parse('2027-01-30')->startOfDay();
+        $endDate = Carbon::parse('2027-01-31')->startOfDay();
+
         if ($endDate->lt($startDate)) {
-            $endDate = $startDate->copy()->addDays(52);
+            $endDate = $startDate->copy()->addDays(53);
         }
 
-        // Bersihkan jadwal yang belum memiliki transaksi agar rotasi 3 hari tetap rapi
-        Showtime::whereDate('showtime_date', '>=', $startDate->toDateString())
-            ->whereDate('showtime_date', '<=', $endDate->toDateString())
-            ->whereDoesntHave('details')
-            ->delete();
+        $totalDays = (int) $startDate->diffInDays($endDate);
+        $totalBlocks = intdiv($totalDays, 3) + 1;
 
-        // Ambil jadwal eksisting (yang sudah punya transaksi) untuk mencegah bentrok & deteksi film blok 0
-        $existingByStudioDate = [];
-        $preBookedBlock0Ids = [];
-        Showtime::whereDate('showtime_date', '>=', $startDate->toDateString())
-            ->whereDate('showtime_date', '<=', $endDate->toDateString())
-            ->get(['movie_id', 'studio_id', 'showtime_date', 'start_time', 'end_time'])
-            ->each(function ($s) use (&$existingByStudioDate, &$preBookedBlock0Ids, $startDate) {
-                $d = Carbon::parse($s->showtime_date)->toDateString();
-                $existingByStudioDate[$s->studio_id][$d][] = [
-                    substr($s->start_time, 0, 8),
-                    substr($s->end_time, 0, 8),
-                ];
-                if (Carbon::parse($d)->diffInDays($startDate) < 3) {
-                    $preBookedBlock0Ids[] = $s->movie_id;
+        // Bersihkan semua jadwal yang belum memiliki transaksi, lalu bangun ulang dari nol
+        Showtime::whereDoesntHave('details')->delete();
+
+        // Jadwal yang sudah punya transaksi dipertahankan: jadikan interval sibuk per studio
+        // dan paksa filmnya masuk blok 3 hari yang memuat tanggal transaksi tersebut.
+        /** @var array<int, array<string, array<int, array{0: string, 1: string}>>> $busy */
+        $busy = [];
+        /** @var array<string, array<int, int>> $soldPerStudio */
+        $soldPerStudio = [];
+        /** @var array<string, array<int, int>> $soldPerMovie */
+        $soldPerMovie = [];
+        /** @var array<string, array<int, array<int, true>>> $soldAt */
+        $soldAt = [];
+        /** @var array<int, array<int, true>> $reservedByBlock */
+        $reservedByBlock = [];
+
+        Showtime::whereHas('details')
+            ->get(['id', 'movie_id', 'studio_id', 'showtime_date', 'start_time', 'end_time'])
+            ->each(function ($s) use (&$busy, &$soldPerStudio, &$soldPerMovie, &$soldAt, &$reservedByBlock, $startDate, $endDate, $totalBlocks) {
+                $date = Carbon::parse($s->showtime_date)->toDateString();
+
+                if ($date < $startDate->toDateString() || $date > $endDate->toDateString()) {
+                    return;
+                }
+
+                $busy[$s->studio_id][$date][] = [substr($s->start_time, 0, 8), substr($s->end_time, 0, 8)];
+                $soldPerStudio[$date][$s->studio_id] = ($soldPerStudio[$date][$s->studio_id] ?? 0) + 1;
+                $soldPerMovie[$date][$s->movie_id] = ($soldPerMovie[$date][$s->movie_id] ?? 0) + 1;
+                $soldAt[$date][$s->studio_id][$s->movie_id] = true;
+
+                $blockIndex = intdiv((int) $startDate->diffInDays(Carbon::parse($date)), 3);
+
+                if ($blockIndex >= 0 && $blockIndex < $totalBlocks) {
+                    $reservedByBlock[$blockIndex][$s->movie_id] = true;
                 }
             });
 
-        $preBookedBlock0Ids = array_values(array_unique($preBookedBlock0Ids));
-        // Urutkan agar film yang sudah punya transaksi di blok 0 (termasuk 3726 MDPL) masuk blok 0 dan tidak terulang
-        $priorityMovies = $allMovies->whereIn('id', $preBookedBlock0Ids)->values();
-        $m3726 = $allMovies->firstWhere('title', '3726 MDPL');
-        if ($m3726 && !$priorityMovies->contains('id', $m3726->id)) {
-            $priorityMovies->push($m3726);
+        // Susun lineup 6 film per blok 3 hari (18 blok = 54 hari, sampai 31 Januari 2027)
+        $moviesById = $movies->keyBy('id');
+        /** @var array<int, int> $reservedAnywhere film terjual => indeks blok tujuan */
+        $reservedAnywhere = [];
+
+        foreach ($reservedByBlock as $blockIndex => $ids) {
+            foreach (array_keys($ids) as $movieId) {
+                $reservedAnywhere[$movieId] = $blockIndex;
+            }
         }
-        $remainingMovies = $allMovies->whereNotIn('id', $priorityMovies->pluck('id'))->values();
-        $movies = $priorityMovies->concat($remainingMovies)->values();
 
-        $totalMovies = $movies->count();
-        $totalDays = (int) $startDate->diffInDays($endDate);
-        $nowTs = now();
-        $rowsToInsert = [];
-
-        // Giliran jam tayang per hari (pagi/siang, sore, malam)
-        $turnWindows = [
-            ['10:15', '10:45', '11:15', '11:45'],
-            ['14:00', '14:30', '15:15', '15:45'],
-            ['18:30', '19:00', '19:45', '20:15'],
-        ];
-
-        // Siapkan lineup unik per blok 3 hari (setiap film hanya tayang 1 blok = 3 hari, tidak diulang)
-        $totalBlocks = intdiv($totalDays, 3) + 1;
+        /** @var array<int, true> $usedIds */
+        $usedIds = [];
+        /** @var array<int, array<int, Movie>> $blockLineups */
         $blockLineups = [];
-        $cursorMovieIdx = 0;
-        for ($b = 0; $b < $totalBlocks; $b++) {
-            $count = ($b % 3 === 0) ? 4 : 3; // 3-4 film per hari dalam blok 3 hari
+
+        for ($block = 0; $block < $totalBlocks; $block++) {
+            $blockStart = $startDate->copy()->addDays($block * 3);
             $lineup = [];
-            for ($i = 0; $i < $count; $i++) {
-                if ($cursorMovieIdx >= $totalMovies) {
+
+            // Film dengan transaksi terjual di blok ini wajib tayang di blok ini
+            foreach (array_keys($reservedByBlock[$block] ?? []) as $movieId) {
+                $movie = $moviesById->get($movieId);
+
+                if ($movie && ! isset($usedIds[$movieId])) {
+                    $lineup[] = $movie;
+                }
+            }
+
+            // Isi slot kosong dari pool: rilis sudah tiba (atau tidak punya tanggal rilis)
+            foreach ($movies as $movie) {
+                if (count($lineup) >= 6) {
                     break;
                 }
-                $lineup[] = $movies[$cursorMovieIdx++];
+
+                if ($this->isUnavailable($movie, $usedIds, $reservedAnywhere, $block, $lineup)) {
+                    continue;
+                }
+
+                if ($movie->release_date && $movie->release_date->gt($blockStart)) {
+                    continue;
+                }
+
+                $lineup[] = $movie;
             }
-            $blockLineups[$b] = $lineup;
+
+            // Fallback: kalau kandidat terbatas, abaikan batas tanggal rilis agar judul tetap 6
+            if (count($lineup) < 6) {
+                foreach ($movies as $movie) {
+                    if (count($lineup) >= 6) {
+                        break;
+                    }
+
+                    if ($this->isUnavailable($movie, $usedIds, $reservedAnywhere, $block, $lineup)) {
+                        continue;
+                    }
+
+                    $lineup[] = $movie;
+                }
+            }
+
+            if (count($lineup) < 6) {
+                break;
+            }
+
+            // Tukar film terpanjang dengan film termurah yang belum terpakai agar muat jendela 12.00–23.59
+            while (! $this->fitsDailyWindow($lineup)) {
+                $swapIndex = null;
+
+                foreach ($lineup as $index => $movie) {
+                    if (isset($reservedByBlock[$block][$movie->id])) {
+                        continue;
+                    }
+
+                    if ($swapIndex === null || (int) $movie->duration > (int) $lineup[$swapIndex]->duration) {
+                        $swapIndex = $index;
+                    }
+                }
+
+                if ($swapIndex === null) {
+                    break;
+                }
+
+                $longestDuration = (int) $lineup[$swapIndex]->duration;
+                $replacement = null;
+
+                foreach ($movies as $movie) {
+                    if ($this->isUnavailable($movie, $usedIds, $reservedAnywhere, $block, $lineup)) {
+                        continue;
+                    }
+
+                    if ($movie->release_date && $movie->release_date->gt($blockStart)) {
+                        continue;
+                    }
+
+                    if ((int) $movie->duration >= $longestDuration) {
+                        continue;
+                    }
+
+                    if ($replacement === null || (int) $movie->duration < (int) $replacement->duration) {
+                        $replacement = $movie;
+                    }
+                }
+
+                if ($replacement === null) {
+                    break;
+                }
+
+                $lineup[$swapIndex] = $replacement;
+            }
+
+            foreach ($lineup as $movie) {
+                $usedIds[$movie->id] = true;
+            }
+
+            $blockLineups[$block] = $lineup;
         }
+
+        // Bangun sesi per hari: penempatan film per studio secara greedy dari pukul 12.00
+        $now = now();
+        $rows = [];
+        $shortfall = 0;
 
         for ($day = 0; $day <= $totalDays; $day++) {
             $date = $startDate->copy()->addDays($day)->toDateString();
-            $blockIdx = intdiv($day, 3); // Ganti lineup film setiap 3 hari!
-            $dailyMovies = $blockLineups[$blockIdx] ?? [];
+            $lineup = $blockLineups[intdiv($day, 3)] ?? null;
 
-            foreach ($dailyMovies as $mIdx => $movie) {
-                // 1 film bisa tayang di 1 atau 2 studio (campuran Regular / VIP / IMAX)
-                $studioCountForMovie = ($studios->count() >= 2 && (($mIdx + $day) % 2 === 0)) ? 2 : 1;
-                $assignedStudios = [];
-                for ($s = 0; $s < $studioCountForMovie; $s++) {
-                    $st = $studios[($mIdx + $blockIdx + $s * 2) % $studios->count()];
-                    $assignedStudios[$st->id] = $st;
+            if (! $lineup) {
+                continue;
+            }
+
+            // Ruang kosong (gap) per studio hari itu, diurutkan dari studio paling ketat
+            $gaps = [];
+            $freeMinutes = [];
+
+            foreach ($studios as $studio) {
+                $gaps[$studio->id] = $this->freeGaps($date, $busy[$studio->id][$date] ?? []);
+                $free = 0;
+
+                foreach ($gaps[$studio->id] as [$from, $to]) {
+                    $free += (int) $from->diffInMinutes($to);
                 }
 
-                // 1 film tayang 1-3x sehari pada giliran jam yang tidak bentrok
-                $showsPerDay = (($mIdx + $day) % 3) + 1; // 1, 2, atau 3x
+                $freeMinutes[$studio->id] = $free;
+            }
 
-                foreach (array_values($assignedStudios) as $stOrder => $studio) {
-                    $price = match ($studio->studio_type) {
-                        'VIP' => 75000,
-                        'IMAX' => 65000,
-                        default => 40000,
-                    };
+            $order = $studios->all();
+            usort($order, function (Studio $a, Studio $b) use ($freeMinutes) {
+                return [$freeMinutes[$a->id], $a->id] <=> [$freeMinutes[$b->id], $b->id];
+            });
 
-                    for ($turn = 0; $turn < $showsPerDay; $turn++) {
-                        $turnIdx = ($turn + $stOrder) % count($turnWindows);
-                        $candidates = $turnWindows[$turnIdx];
-                        $baseTime = $candidates[($mIdx + $day + $stOrder) % count($candidates)];
+            // Slot baru per studio = kuota harian − sesi terjual hari itu
+            $slots = [];
 
-                        $start = Carbon::parse("{$date} {$baseTime}");
+            foreach ($studios as $studio) {
+                $quota = self::DAILY_QUOTA[$studio->studio_type] ?? 0;
+                $slots[$studio->id] = max(0, $quota - ($soldPerStudio[$date][$studio->id] ?? 0));
+            }
 
-                        // Cari jam bebas di studio ini (geser +30 menit jika bentrok, maksimal jam 21:30)
-                        for ($attempt = 0; $attempt < 8; $attempt++) {
-                            if ($start->format('H:i') > '21:30') {
-                                break;
+            // Sisa penampilan yang dibutuhkan per film (target 3, sudah termasuk yang terjual)
+            $needed = [];
+
+            foreach ($lineup as $movie) {
+                $needed[$movie->id] = max(0, self::SESSIONS_PER_FILM - ($soldPerMovie[$date][$movie->id] ?? 0));
+            }
+
+            /** @var array<int, array<int, true>> $assignedAt */
+            $assignedAt = [];
+
+            foreach ($order as $studio) {
+                while ($slots[$studio->id] > 0) {
+                    $placed = false;
+
+                    // Tiga tahap kandidat: (1) belum tayang di studio ini, (2) boleh tayang dua kali,
+                    // (3) apa pun — agar kuota sesi harian tetap terisi penuh.
+                    $passes = [
+                        array_filter($lineup, fn (Movie $m) => ! isset($assignedAt[$studio->id][$m->id]) && ! isset($soldAt[$date][$studio->id][$m->id])),
+                        array_filter($lineup, fn (Movie $m) => ! isset($soldAt[$date][$studio->id][$m->id])),
+                        $lineup,
+                    ];
+
+                    foreach ($passes as $candidates) {
+                        $candidates = array_values($candidates);
+                        usort($candidates, fn (Movie $a, Movie $b) => ($needed[$b->id] <=> $needed[$a->id]) ?: ((int) $b->duration <=> (int) $a->duration));
+
+                        foreach ($candidates as $movie) {
+                            $slot = $this->takeEarliestSlot($gaps[$studio->id], (int) $movie->duration);
+
+                            if ($slot === null) {
+                                continue;
                             }
-                            $end = $start->copy()->addMinutes((int) $movie->duration + 25);
-                            $startStr = $start->format('H:i:s');
-                            $endStr = $end->format('H:i:s');
 
-                            $conflict = false;
-                            foreach ($existingByStudioDate[$studio->id][$date] ?? [] as [$exStart, $exEnd]) {
-                                if ($startStr < $exEnd && $endStr > $exStart) {
-                                    $conflict = true;
-                                    break;
-                                }
-                            }
-
-                            if (!$conflict) {
-                                $existingByStudioDate[$studio->id][$date][] = [$startStr, $endStr];
-                                $rowsToInsert[] = [
-                                    'movie_id' => $movie->id,
-                                    'studio_id' => $studio->id,
-                                    'showtime_date' => $date,
-                                    'start_time' => $startStr,
-                                    'end_time' => $endStr,
-                                    'ticket_price' => $price,
-                                    'status' => 'scheduled',
-                                    'created_at' => $nowTs,
-                                    'updated_at' => $nowTs,
-                                ];
-                                break;
-                            }
-
-                            $start->addMinutes(30);
+                            [$start, $end] = $slot;
+                            $assignedAt[$studio->id][$movie->id] = true;
+                            $needed[$movie->id] = max(0, $needed[$movie->id] - 1);
+                            $slots[$studio->id]--;
+                            $rows[] = [
+                                'movie_id' => $movie->id,
+                                'studio_id' => $studio->id,
+                                'showtime_date' => $date,
+                                'start_time' => $start->format('H:i:s'),
+                                'end_time' => $end->format('H:i:s'),
+                                'ticket_price' => self::TICKET_PRICE[$studio->studio_type] ?? 40000,
+                                'status' => 'scheduled',
+                                'created_at' => $now,
+                                'updated_at' => $now,
+                            ];
+                            $placed = true;
+                            break;
                         }
+
+                        if ($placed) {
+                            break;
+                        }
+                    }
+
+                    if (! $placed) {
+                        $shortfall++;
+                        break;
                     }
                 }
             }
         }
 
-        foreach (array_chunk($rowsToInsert, 100) as $chunk) {
+        foreach (array_chunk($rows, 100) as $chunk) {
             Showtime::insert($chunk);
         }
 
+        if ($shortfall > 0 && isset($this->command)) {
+            $this->command->warn("ShowtimeSeeder: {$shortfall} sesi tidak dapat dijadwalkan (jam tidak muat di studio).");
+        }
+
         Movie::syncStatusesFromShowtimes();
+    }
+
+    /**
+     * Apakah film tidak boleh dipakai pada blok tertentu (sudah dipakai atau
+     * sudah dijanjikan ke blok lain karena memiliki transaksi terjual).
+     *
+     * @param  array<int, true>  $usedIds
+     * @param  array<int, int>  $reservedAnywhere
+     * @param  array<int, Movie>  $lineup
+     */
+    private function isUnavailable(Movie $movie, array $usedIds, array $reservedAnywhere, int $block, array $lineup): bool
+    {
+        if (isset($usedIds[$movie->id])) {
+            return true;
+        }
+
+        if (isset($reservedAnywhere[$movie->id]) && $reservedAnywhere[$movie->id] !== $block) {
+            return true;
+        }
+
+        foreach ($lineup as $member) {
+            if ($member->id === $movie->id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Apakah 6 film muat tayang seharian: 5 sesi terpanjang (studio Regular)
+     * dan 4 sesi terpanjang (VIP/IMAX) harus muat dalam jendela 12.00–23.59.59.
+     *
+     * @param  array<int, Movie>  $lineup
+     */
+    private function fitsDailyWindow(array $lineup): bool
+    {
+        $durations = array_map(fn (Movie $movie): int => (int) $movie->duration, $lineup);
+        rsort($durations);
+
+        return array_sum(array_slice($durations, 0, 5)) <= self::MAX_FIVE_FILM_MINUTES;
+    }
+
+    /**
+     * Ruang kosong per studio pada satu tanggal dalam jendela 12.00.00–23.59.59.
+     *
+     * @param  array<int, array{0: string, 1: string}>  $busyIntervals
+     * @return array<int, array{0: Carbon, 1: Carbon}>
+     */
+    private function freeGaps(string $date, array $busyIntervals): array
+    {
+        $windowStart = Carbon::parse($date.' '.self::DAY_START);
+        $windowEnd = Carbon::parse($date.' '.self::DAY_END);
+
+        $intervals = [];
+
+        foreach ($busyIntervals as [$start, $end]) {
+            $from = Carbon::parse($date.' '.$start);
+            $to = Carbon::parse($date.' '.$end);
+
+            if ($from->lt($windowStart)) {
+                $from = $windowStart->copy();
+            }
+
+            if ($to->gt($windowEnd)) {
+                $to = $windowEnd->copy();
+            }
+
+            if ($to->gt($from)) {
+                $intervals[] = [$from, $to];
+            }
+        }
+
+        usort($intervals, fn (array $a, array $b) => $a[0]->compareTo($b[0]));
+
+        $gaps = [];
+        $cursor = $windowStart->copy();
+
+        foreach ($intervals as [$from, $to]) {
+            if ($from->gt($cursor)) {
+                $gaps[] = [$cursor->copy(), $from->copy()];
+            }
+
+            if ($to->gt($cursor)) {
+                $cursor = $to->copy();
+            }
+        }
+
+        if ($cursor->lt($windowEnd)) {
+            $gaps[] = [$cursor->copy(), $windowEnd->copy()];
+        }
+
+        return $gaps;
+    }
+
+    /**
+     * Ambil slot paling awal yang muat untuk satu film (durasi + bersih-bersih),
+     * lalu perkecil gap tersebut. Mengembalikan [mulai, selesai] atau null.
+     *
+     * @param  array<int, array{0: Carbon, 1: Carbon}>  $gaps
+     * @return array{0: Carbon, 1: Carbon}|null
+     */
+    private function takeEarliestSlot(array &$gaps, int $duration): ?array
+    {
+        $minutes = $duration + self::CLEANING_MINUTES;
+
+        foreach ($gaps as $index => [$from, $to]) {
+            $start = $from->copy();
+            $end = $start->copy()->addMinutes($minutes);
+
+            if ($end->gt($to)) {
+                continue;
+            }
+
+            if ($end->equalTo($to)) {
+                unset($gaps[$index]);
+            } else {
+                $gaps[$index] = [$end, $to];
+            }
+
+            return [$start, $end];
+        }
+
+        return null;
     }
 }

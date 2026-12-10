@@ -141,7 +141,27 @@ class OnlineTicketPurchaseTest extends TestCase
     }
 
     /**
-     * Buat studio + kursi + film + jadwal tayang besok untuk pengujian.
+     * Film dengan jadwal selain hari ini tidak bisa dibeli: pembelian online khusus jadwal hari ini.
+     */
+    public function test_showtime_other_than_today_cannot_be_purchased(): void
+    {
+        $showtime = $this->createShowtime();
+        $showtime->update(['showtime_date' => now()->addDay()->toDateString()]);
+
+        $this->actingAs(Customer::factory()->create(), 'customer')
+            ->get(route('purchase.seats', $showtime))
+            ->assertRedirect(route('guest.movie', $showtime->movie))
+            ->assertSessionHas('error');
+
+        $this->post(route('purchase.checkout', $showtime), [
+            'seats' => [Seat::where('studio_id', $showtime->studio_id)->first()->id],
+        ])->assertSessionHas('error');
+
+        $this->assertDatabaseCount('ticket_sales', 0);
+    }
+
+    /**
+     * Buat studio + kursi + film + jadwal tayang hari ini untuk pengujian.
      */
     private function createShowtime(): Showtime
     {
@@ -174,9 +194,9 @@ class OnlineTicketPurchaseTest extends TestCase
         return Showtime::create([
             'movie_id' => $movie->id,
             'studio_id' => $studio->id,
-            'showtime_date' => now()->addDay()->toDateString(),
-            'start_time' => '19:00:00',
-            'end_time' => '21:00:00',
+            'showtime_date' => today()->toDateString(),
+            'start_time' => '12:00:00',
+            'end_time' => '23:59:59',
             'ticket_price' => 50000,
             'status' => 'scheduled',
         ]);

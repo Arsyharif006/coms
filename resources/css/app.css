@@ -57,6 +57,10 @@ body { @apply bg-base text-primarytext font-sans antialiased; }
 .movie-card h3 { color: #FFFFFF; }
 .movie-card:hover h3 { color: #D4AF65; }
 
+/* Horizontal slider (mobile): sembunyikan scrollbar tetap bisa digeser */
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+
 /* 3D Hand Ticket (Print Admin Style + Map Unfold Animation) */
 .coms-ticket-overlay {
     perspective: 1100px;
