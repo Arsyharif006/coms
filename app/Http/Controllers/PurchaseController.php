@@ -39,7 +39,7 @@ class PurchaseController extends Controller
         $seatGroups = Seat::where('studio_id', $showtime->studio_id)
             ->where('is_active', true)
             ->orderBy('row')
-            ->orderBy('seat_code')
+            ->orderBy('seat_number')
             ->get()
             ->groupBy('row');
 

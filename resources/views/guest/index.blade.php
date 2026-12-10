@@ -505,7 +505,7 @@
                         </div>
                         <div id="merch-3d-modal" class="hidden absolute inset-0 z-40 bg-black/85 backdrop-blur-sm p-4 sm:p-8 items-center justify-center">
                             <div class="w-full max-w-2xl rounded-2xl border border-gold/40 bg-[#111114] p-5 sm:p-7 shadow-2xl">
-                                <div class="flex items-start justify-between gap-4 mb-5">
+                                <div id="merch-modal-header" class="flex items-start justify-between gap-4 mb-5">
                                     <div>
                                         <p class="text-[10px] uppercase tracking-[0.25em] text-gold">Movie Merch</p>
                                         <h3 class="text-xl font-bold mt-1">Pilih merchandise</h3>
@@ -535,21 +535,12 @@
                                         </svg><span class="block font-semibold mt-2">Ganci</span><span class="text-xs text-muted">Ganci klaper</span>
                                     </button>
                                 </div>
-                                <div id="merch-inspector-panel" class="hidden mt-5">
-                                    <div id="merch-inspector-header" class="flex items-center justify-between gap-3 mb-3">
-                                        <div>
-                                            <p class="text-[10px] uppercase tracking-[0.2em] text-gold">Inspect 3D</p>
-                                            <h4 id="merch-inspector-title" class="font-bold mt-1">Merchandise</h4>
-                                        </div>
-                                        <button type="button" id="btn-back-to-merch" class="rounded-lg border border-gold/40 px-3 py-1.5 text-sm text-gold hover:bg-gold hover:text-black transition">
-                                            Pilih item lain
-                                        </button>
-                                    </div>
-                                    <div id="merch-inspector-canvas" class="w-full h-52 sm:h-64 rounded-xl overflow-hidden border border-borderdark touch-none cursor-grab"></div>
-                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-3">
-                                        <p id="merch-inspector-description" class="text-xs text-secondarytext">Geser model untuk memutar merchandise 3D.</p>
-                                        <button type="button" id="btn-buy-selected-merch" class="rounded-lg border border-gold/60 bg-black/85 px-4 py-2 text-sm font-bold text-gold hover:bg-gold hover:text-black disabled:opacity-50 disabled:cursor-not-allowed">
-                                            Beli merchandise
+                                {{-- Mode inspect: hanya kanvas besar yang bisa diputar + tombol Kembali --}}
+                                <div id="merch-inspector-panel" class="hidden">
+                                    <div id="merch-inspector-canvas" class="w-full rounded-xl overflow-hidden border border-borderdark touch-none cursor-grab"></div>
+                                    <div class="flex justify-center mt-4">
+                                        <button type="button" id="btn-back-to-merch" class="rounded-lg border border-gold/40 px-5 py-2 text-sm font-semibold text-gold hover:bg-gold hover:text-black transition">
+                                            ‹ Kembali
                                         </button>
                                     </div>
                                 </div>

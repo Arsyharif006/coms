@@ -1911,6 +1911,7 @@ export function initCinema3D(container, config) {
                 label: `Menonton di Layar — ${movieTitle}`,
             };
         }
+        syncChargeStateUi();
         onZoneChange(tweenTarget.label);
 
         const wrapper = document.createElement('div');
@@ -2763,10 +2764,16 @@ export function initCinema3D(container, config) {
     let isChargingPhone = false;
     let phoneLiftProgress = 0;
     let chargingCable = null;
+    // Saat UI HP terbuka (main HP di tengah layar), popcorn/minuman yang dipegang
+    // disembunyikan sementara agar tidak menutupi tampilan
+    let phoneUiActive = false;
 
     function syncChargeStateUi() {
         window.dispatchEvent(new CustomEvent('coms-3d-charge-state', {
             detail: { canCharge: Boolean(isSeated && seatedOutletPos), charging: isChargingPhone },
+        }));
+        window.dispatchEvent(new CustomEvent('coms-3d-seat-state', {
+            detail: { seated: Boolean(isSeated) },
         }));
     }
 
@@ -2899,6 +2906,7 @@ export function initCinema3D(container, config) {
         seatedCollider = null;
         isSeated = Boolean(p.isSeated);
         tweenTarget = { ...p, speed: 0.08 };
+        syncChargeStateUi();
         onZoneChange(p.label);
     }
 
@@ -3789,10 +3797,11 @@ function getNpcReply(npc) {
         }
 
         // Animasi memegang popcorn di tangan pemain
+        // (disembunyikan sementara saat UI HP terbuka di tengah layar)
         const targetPopLift = holdingPopcorn ? 1 : 0;
         popcornLiftProgress += (targetPopLift - popcornLiftProgress) * 0.14;
         if (popcornLiftProgress > 0.01) {
-            handPopcornGroup.visible = true;
+            handPopcornGroup.visible = !phoneUiActive;
             handPopcornGroup.position.y = -0.78 + popcornLiftProgress * 0.46 + Math.sin(t * 2.8) * 0.008 * popcornLiftProgress;
             handPopcornGroup.rotation.z = -0.12 + Math.sin(t * 2.2) * 0.025 * popcornLiftProgress;
         } else {
@@ -3802,7 +3811,7 @@ function getNpcReply(npc) {
         const targetDrinkLift = holdingDrink ? 1 : 0;
         drinkLiftProgress += (targetDrinkLift - drinkLiftProgress) * 0.14;
         if (drinkLiftProgress > 0.01) {
-            handDrinkGroup.visible = !isChargingPhone;
+            handDrinkGroup.visible = !isChargingPhone && !phoneUiActive;
             handDrinkGroup.position.y = -0.78 + drinkLiftProgress * 0.46 + Math.sin(t * 2.4) * 0.008 * drinkLiftProgress;
             handDrinkGroup.rotation.z = 0.12 + Math.sin(t * 2.1) * 0.02 * drinkLiftProgress;
         } else {
@@ -3860,6 +3869,7 @@ function getNpcReply(npc) {
         togglePopcorn: () => togglePopcornHand(),
         toggleDrink: () => toggleDrinkHand(),
         toggleChargingPhone: () => toggleChargingPhone(),
+        setPhoneActive: (active) => { phoneUiActive = Boolean(active); },
         buyMerch: (key) => buyMerch(key),
         inspectMerch: (key, host) => inspectMerch(key, host),
         buyPopcorn: () => buyPopcornFromCafe(),

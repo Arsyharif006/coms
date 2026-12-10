@@ -73,6 +73,31 @@ class OnlineTicketPurchaseTest extends TestCase
     }
 
     /**
+     * Nomor kursi dua digit tetap ditampilkan dalam urutan angka seperti di admin.
+     */
+    public function test_customer_seat_map_uses_numeric_seat_number_order(): void
+    {
+        $showtime = $this->createShowtime();
+        $studio = $showtime->studio;
+        Seat::create([
+            'studio_id' => $studio->id,
+            'row' => 'A',
+            'seat_number' => 10,
+            'seat_code' => 'A10',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs(Customer::factory()->create(), 'customer')
+            ->get(route('purchase.seats', $showtime))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'data-seat-code="A1"',
+                'data-seat-code="A2"',
+                'data-seat-code="A10"',
+            ]);
+    }
+
+    /**
      * Virtual Account bank: nomor VA terisi dan pembayaran diterima sandbox.
      */
     public function test_customer_can_pay_with_bank_virtual_account(): void
