@@ -2764,16 +2764,10 @@ export function initCinema3D(container, config) {
     let isChargingPhone = false;
     let phoneLiftProgress = 0;
     let chargingCable = null;
-    // Saat UI HP terbuka (main HP di tengah layar), popcorn/minuman yang dipegang
-    // disembunyikan sementara agar tidak menutupi tampilan
-    let phoneUiActive = false;
 
     function syncChargeStateUi() {
         window.dispatchEvent(new CustomEvent('coms-3d-charge-state', {
             detail: { canCharge: Boolean(isSeated && seatedOutletPos), charging: isChargingPhone },
-        }));
-        window.dispatchEvent(new CustomEvent('coms-3d-seat-state', {
-            detail: { seated: Boolean(isSeated) },
         }));
     }
 
@@ -3770,7 +3764,7 @@ function getNpcReply(npc) {
         camera.rotation.y = yaw;
         camera.rotation.x = pitch;
 
-        const targetPhoneLift = isChargingPhone || phoneUiActive ? 1 : 0;
+        const targetPhoneLift = isChargingPhone ? 1 : 0;
         phoneLiftProgress += (targetPhoneLift - phoneLiftProgress) * 0.14;
         if (phoneLiftProgress > 0.01) {
             handPhoneChargeGroup.visible = true;
@@ -3797,11 +3791,10 @@ function getNpcReply(npc) {
         }
 
         // Animasi memegang popcorn di tangan pemain
-        // (disembunyikan sementara saat UI HP terbuka di tengah layar)
         const targetPopLift = holdingPopcorn ? 1 : 0;
         popcornLiftProgress += (targetPopLift - popcornLiftProgress) * 0.14;
         if (popcornLiftProgress > 0.01) {
-            handPopcornGroup.visible = !phoneUiActive;
+            handPopcornGroup.visible = true;
             handPopcornGroup.position.y = -0.78 + popcornLiftProgress * 0.46 + Math.sin(t * 2.8) * 0.008 * popcornLiftProgress;
             handPopcornGroup.rotation.z = -0.12 + Math.sin(t * 2.2) * 0.025 * popcornLiftProgress;
         } else {
@@ -3811,7 +3804,7 @@ function getNpcReply(npc) {
         const targetDrinkLift = holdingDrink ? 1 : 0;
         drinkLiftProgress += (targetDrinkLift - drinkLiftProgress) * 0.14;
         if (drinkLiftProgress > 0.01) {
-            handDrinkGroup.visible = !isChargingPhone && !phoneUiActive;
+            handDrinkGroup.visible = !isChargingPhone;
             handDrinkGroup.position.y = -0.78 + drinkLiftProgress * 0.46 + Math.sin(t * 2.4) * 0.008 * drinkLiftProgress;
             handDrinkGroup.rotation.z = 0.12 + Math.sin(t * 2.1) * 0.02 * drinkLiftProgress;
         } else {
@@ -3869,10 +3862,6 @@ function getNpcReply(npc) {
         togglePopcorn: () => togglePopcornHand(),
         toggleDrink: () => toggleDrinkHand(),
         toggleChargingPhone: () => toggleChargingPhone(),
-        setPhoneActive: (active) => { phoneUiActive = Boolean(active); },
-        getPhoneYoutubeEmbedUrl: () => tmdbScreenState.primaryTrailerKey
-            ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(tmdbScreenState.primaryTrailerKey)}?playsinline=1&rel=0&controls=1`
-            : null,
         buyMerch: (key) => buyMerch(key),
         inspectMerch: (key, host) => inspectMerch(key, host),
         buyPopcorn: () => buyPopcornFromCafe(),

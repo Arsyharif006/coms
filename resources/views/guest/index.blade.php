@@ -228,8 +228,7 @@
                     #cinema-3d-stage.watching #cinema-3d-crosshair,
                     #cinema-3d-stage.watching #ticket-3d-modal,
                     #cinema-3d-stage.watching #merch-3d-modal,
-                    #cinema-3d-stage.watching #cafe-3d-modal,
-                    #cinema-3d-stage.watching #phone-3d-modal { display: none !important; }
+                    #cinema-3d-stage.watching #cafe-3d-modal { display: none !important; }
                     #cinema-3d-stage.watching #btn-3d-stop-trailer { display: flex; }
                     /* Tombol 3D: ikon mewarisi warna teks tombol (palet hitam-emas) */
                     #cinema-3d-viewport button svg { color: inherit; }
@@ -257,43 +256,15 @@
                     }
 
                     #merch-3d-modal > div,
-                    #cafe-3d-modal > div,
-                    #phone-3d-modal > .phone-shell {
+                    #cafe-3d-modal > div {
                         max-height: calc(100vh - 2rem);
                         overflow-y: auto;
-                    }
-
-                    #phone-3d-modal > .phone-shell {
-                        width: min(390px, 92vw);
-                        height: min(760px, 88vh);
-                        min-height: 300px;
-                    }
-
-                    #phone-3d-modal .phone-shell.phone-opening {
-                        animation: phone-open-from-hand 360ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
-                    }
-
-                    @keyframes phone-open-from-hand {
-                        from { opacity: 0.5; transform: translate(32vw, 24vh) scale(0.18); }
-                        to { opacity: 1; transform: translate(0, 0) scale(1); }
-                    }
-
-                    #phone-3d-modal iframe {
-                        touch-action: pan-y;
-                    }
-
-                    @media (prefers-reduced-motion: reduce) {
-                        #phone-3d-modal .phone-shell.phone-opening { animation-duration: 1ms; }
                     }
 
                     @supports (height: 100dvh) {
                         #merch-3d-modal > div,
                         #cafe-3d-modal > div {
                             max-height: calc(100dvh - 2rem);
-                        }
-
-                        #phone-3d-modal > .phone-shell {
-                            height: min(760px, 88dvh);
                         }
                     }
 
@@ -316,10 +287,6 @@
                             padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
                         }
 
-                        #phone-3d-modal > .phone-shell {
-                            height: 92vh;
-                            max-height: 92vh;
-                        }
                     }
                 </style>
                 <div id="cinema-3d-stage" class="flex flex-col gap-3 bg-card rounded-xl">
@@ -429,14 +396,6 @@
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
                                     <path d="M8 7v5M16 7v5M6 12h12v2a6 6 0 0 1-6 6v2"/>
                                     <path d="M9 3v4M15 3v4"/>
-                                </svg>
-                            </button>
-
-                            <button type="button" id="btn-3d-phone" aria-label="Main HP" title="Buka HP"
-                                    class="hidden pointer-events-auto absolute bottom-36 right-20 z-20 w-14 h-14 rounded-full btn-3d-round shadow-xl active:scale-95 transition select-none flex items-center justify-center">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 pointer-events-none">
-                                    <rect x="6" y="2.5" width="12" height="19" rx="2"/>
-                                    <path d="M10 5h4M11 18.5h2"/>
                                 </svg>
                             </button>
 
@@ -570,32 +529,6 @@
                                 {{-- Mode inspect: tutup popup untuk kembali memilih merchandise --}}
                                 <div id="merch-inspector-panel" class="hidden">
                                     <div id="merch-inspector-canvas" class="w-full rounded-xl overflow-hidden border border-borderdark touch-none cursor-grab"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div id="phone-3d-modal" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-sm p-3 sm:p-6 items-center justify-center">
-                            <div id="phone-shell" class="phone-shell relative rounded-[3rem] border-[7px] border-[#45454b] bg-black p-2 shadow-2xl flex flex-col overflow-hidden">
-                                <div class="relative flex items-center justify-between min-h-16 px-3 pt-8 pb-2">
-                                    <span class="absolute top-0 left-1/2 -translate-x-1/2 w-36 h-7 rounded-b-2xl bg-black border-x border-b border-[#333338] flex items-center justify-center gap-2" aria-hidden="true">
-                                        <span class="w-10 h-1 rounded-full bg-[#242429]"></span>
-                                        <span class="w-2 h-2 rounded-full bg-[#101014] border border-[#27272c]"></span>
-                                    </span>
-                                    <p id="phone-app-title" class="font-bold text-sm text-white text-center flex-1">YouTube</p>
-                                    <button type="button" id="btn-phone-close" aria-label="Tutup HP" title="Tutup HP"
-                                            class="w-8 h-8 rounded-full border border-white/30 text-white flex items-center justify-center hover:bg-white hover:text-black z-10">
-                                        <span aria-hidden="true" class="text-xl leading-none">×</span>
-                                    </button>
-                                </div>
-
-                                <div class="flex-1 min-h-0 flex flex-col overflow-hidden rounded-[2.4rem] border border-[#29292f] bg-[#0f0f0f]">
-                                    <iframe id="phone-youtube-frame" class="hidden w-full flex-1 min-h-0 border-0" title="YouTube video embed" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-                                    <div id="phone-app-message" class="flex flex-1 flex-col items-center justify-center gap-3 p-5 text-center text-xs text-secondarytext">
-                                        Memuat trailer YouTube...
-                                    </div>
-                                    <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer"
-                                       class="shrink-0 border-t border-white/10 bg-[#181818] px-3 py-2.5 text-center text-[11px] font-semibold text-white hover:bg-[#242424]">
-                                        Buka YouTube penuh di tab baru ↗
-                                    </a>
                                 </div>
                             </div>
                         </div>
@@ -1181,13 +1114,8 @@
 
         const btnDrink3d = document.getElementById('btn-3d-drink');
         const btnCharge3d = document.getElementById('btn-3d-charge');
-        const btnPhone3d = document.getElementById('btn-3d-phone');
         const merchModal = document.getElementById('merch-3d-modal');
         const cafeModal = document.getElementById('cafe-3d-modal');
-        const phoneModal = document.getElementById('phone-3d-modal');
-        const phoneAppMessage = document.getElementById('phone-app-message');
-        const phoneYoutubeFrame = document.getElementById('phone-youtube-frame');
-        const phoneShell = document.getElementById('phone-shell');
         const merchSelectionGrid = document.getElementById('merch-selection-grid');
         const merchInspectorPanel = document.getElementById('merch-inspector-panel');
         const inspectorHost = document.getElementById('merch-inspector-canvas');
@@ -1219,36 +1147,6 @@
         };
         const syncHandButton = (button, holding) => {
             setRoundBtnActive(button, holding);
-        };
-
-        const stopPhoneVideo = () => {
-            phoneYoutubeFrame?.removeAttribute('src');
-            phoneYoutubeFrame?.classList.add('hidden');
-            phoneAppMessage?.classList.remove('hidden');
-            if (phoneAppMessage) phoneAppMessage.textContent = 'Memuat trailer YouTube...';
-        };
-        const closePhone = () => {
-            hideModal(phoneModal);
-            stopPhoneVideo();
-            phoneShell?.classList.remove('phone-opening');
-            window.comsCinema3D?.setPhoneActive(false);
-        };
-        const openPhone = () => {
-            if (!phoneModal || btnPhone3d?.classList.contains('hidden')) return;
-            stopPhoneVideo();
-            showModal(phoneModal);
-            window.comsCinema3D?.setPhoneActive(true);
-            const embedUrl = window.comsCinema3D?.getPhoneYoutubeEmbedUrl();
-            if (embedUrl && phoneYoutubeFrame) {
-                phoneYoutubeFrame.src = embedUrl;
-                phoneYoutubeFrame.classList.remove('hidden');
-                phoneAppMessage?.classList.add('hidden');
-            } else if (phoneAppMessage) {
-                phoneAppMessage.textContent = 'Trailer YouTube untuk film ini belum tersedia.';
-                phoneAppMessage.classList.remove('hidden');
-            }
-            phoneShell?.classList.remove('phone-opening');
-            requestAnimationFrame(() => phoneShell?.classList.add('phone-opening'));
         };
 
         const updateSelectedMerchPurchaseButton = () => {
@@ -1292,12 +1190,6 @@
             setRoundBtnActive(btnCharge3d, Boolean(charging));
             btnCharge3d?.setAttribute('aria-label', charging ? 'Cabut Kabel Cas' : 'Colok Kabel Cas');
         });
-        window.addEventListener('coms-3d-seat-state', (e) => {
-            const seated = Boolean(e.detail?.seated);
-            btnPhone3d?.classList.toggle('hidden', !seated);
-            if (!seated) closePhone();
-        });
-
         btnDrink3d?.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -1308,16 +1200,6 @@
             e.stopPropagation();
             window.comsCinema3D?.toggleChargingPhone();
         });
-        btnPhone3d?.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            openPhone();
-        });
-        document.getElementById('btn-phone-close')?.addEventListener('click', closePhone);
-        phoneModal?.addEventListener('click', (e) => {
-            if (e.target === phoneModal) closePhone();
-        });
-
         window.addEventListener('coms-3d-merch-purchased', (e) => {
             if (e.detail?.key) {
                 purchasedMerch.add(e.detail.key);
