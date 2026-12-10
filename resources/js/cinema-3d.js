@@ -1427,6 +1427,10 @@ export function initCinema3D(container, config) {
         addWall(0.3, 3.6, 1.55, wx, 1.8, -16.9, lobbyWallMat, true);  // z: -16.12..-17.68
         addWall(0.3, 3.6, 1.85, wx, 1.8, -20.05, lobbyWallMat, true); // z: -19.12..-20.97
         addWall(0.3, 0.75, 1.45, wx, 3.225, -18.4, lobbyWallMat, false); // Lintel atas pintu
+
+        // Dinding penyambung belakang: menutup celah z=-20.97..-22.45 antara ujung lorong
+        // dan dinding belakang ruangan, agar toilet PRIA & WANITA tidak nyambung di bagian belakang
+        addWall(0.3, 3.6, 1.48, wx, 1.8, -21.71, lobbyWallMat, true);
     });
     addWall(3.4, 3.6, 0.3, 0, 1.8, -20.9, lobbyWallMat, true); // Dinding ujung lorong (Wastafel)
 

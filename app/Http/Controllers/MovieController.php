@@ -3,17 +3,64 @@
 namespace App\Http\Controllers;
 
 use App\Models\Movie;
+use App\Models\Showtime;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 class MovieController extends Controller
 {
     public function index(Request $r)
     {
-        Movie::syncStatusesFromShowtimes();
-        $movies = Movie::when($r->search, fn ($q) => $q->where('title', 'like', "%{$r->search}%")->orWhere('genre', 'like', "%{$r->search}%"))->when($r->status, fn ($q) => $q->where('status', $r->status))->latest()->paginate(12)->withQueryString();
+        // Sinkron status dibatasi frekuensi (dipakai bersama dengan halaman publik) agar halaman ini ringan
+        Cache::remember('movies_status_synced_'.today()->toDateString(), 300, function () {
+            Movie::syncStatusesFromShowtimes();
 
-        return view('movies.index', compact('movies'));
+            return true;
+        });
+
+        // Satu query: tayang terdekat per film → dasar label Now Showing / Coming Soon
+        // (dibatasi frekuensi agar halaman tidak menunggu query mahal di server DB jarak jauh)
+        $todayString = today()->toDateString();
+        $firstShowDates = Cache::remember('movies_first_show_dates_'.$todayString, 300, function () use ($todayString) {
+            return Showtime::query()
+                ->selectRaw('movie_id, MIN(DATE(showtime_date)) as first_show')
+                ->whereDate('showtime_date', '>=', $todayString)
+                ->where('status', 'scheduled')
+                ->groupBy('movie_id')
+                ->pluck('first_show', 'movie_id');
+        });
+
+        /** @var array<int, string> $todayIds film yang tayang hari ini (Now Showing) */
+        $todayIds = $firstShowDates->filter(fn ($date) => $date === $todayString)->keys()->values()->all();
+        /** @var array<int, string> $futureIds film yang tayang besok atau lusa (Coming Soon) */
+        $futureIds = $firstShowDates->filter(fn ($date) => $date > $todayString)->keys()->values()->all();
+
+        // Urutkan: Now Showing paling depan, lalu Coming Soon, lalu sisanya
+        $sortCases = [];
+        $sortBindings = [];
+
+        if ($todayIds !== []) {
+            $sortCases[] = 'WHEN id IN ('.implode(',', array_fill(0, count($todayIds), '?')).') THEN 0';
+            $sortBindings = array_merge($sortBindings, $todayIds);
+        }
+
+        if ($futureIds !== []) {
+            $sortCases[] = 'WHEN id IN ('.implode(',', array_fill(0, count($futureIds), '?')).') THEN 1';
+            $sortBindings = array_merge($sortBindings, $futureIds);
+        }
+
+        $movies = Movie::query()
+            ->when($r->search, fn ($q) => $q->where('title', 'like', "%{$r->search}%")->orWhere('genre', 'like', "%{$r->search}%"))
+            ->when($r->status === 'now_showing', fn ($q) => $q->whereIn('id', $todayIds))
+            ->when($r->status === 'coming_soon', fn ($q) => $q->whereIn('id', array_values(array_diff($futureIds, $todayIds))))
+            ->when($r->status === 'ended', fn ($q) => $q->whereNotIn('id', array_merge($todayIds, $futureIds)))
+            ->orderByRaw('CASE '.implode(' ', $sortCases).' ELSE 2 END', $sortBindings)
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('movies.index', compact('movies', 'todayIds', 'futureIds'));
     }
 
     public function create()

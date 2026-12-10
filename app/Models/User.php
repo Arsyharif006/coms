@@ -34,26 +34,38 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(Role::class, 'role_user');
     }
+
     public function employee()
     {
         return $this->belongsTo(Employee::class);
     }
+
     public function hasRole($roleNames): bool
     {
-        if (is_string($roleNames)) $roleNames = [$roleNames];
-        return $this->roles()->whereIn('name', $roleNames)->exists();
+        if (is_string($roleNames)) {
+            $roleNames = [$roleNames];
+        }
+
+        // Pakai koleksi relasi yang sudah dimuat sekali per request (bukan query baru tiap pemanggilan)
+        return $this->roles->contains(fn ($role) => in_array($role->name, $roleNames, true));
     }
+
     public function hasPermission($perm): bool
     {
         foreach ($this->roles as $role) {
-            if ($role->hasPermission($perm)) return true;
+            if ($role->hasPermission($perm)) {
+                return true;
+            }
         }
+
         return false;
     }
+
     public function isAdmin(): bool
     {
         return $this->hasRole('admin');
     }
+
     /**
      * Nama role utama pengguna (role pertama yang terpasang).
      */

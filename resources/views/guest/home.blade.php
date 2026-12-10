@@ -308,7 +308,7 @@
                         <p class="text-[10px] sm:text-xs text-muted mt-0.5 sm:mt-1.5 truncate">{{ $m->genre }} • {{ $m->duration }} mnt</p>
                     </div>
                     <div class="mt-2 sm:mt-4 pt-2 sm:pt-3 border-t border-borderdark/60 flex items-center justify-between text-[10px] sm:text-xs">
-                        <span class="text-gold font-semibold truncate">{{ $m->release_date?->format('d M Y') ?? 'Segera' }}</span>
+                        <span class="text-gold font-semibold truncate">{{ $m->showtimes->min('showtime_date')?->format('d M Y') ?? 'Segera' }}</span>
                         <span class="text-secondarytext group-hover:text-gold transition shrink-0">→</span>
                     </div>
                 </div>
