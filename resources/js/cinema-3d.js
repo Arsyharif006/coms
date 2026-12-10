@@ -299,52 +299,6 @@ export function initCinema3D(container, config) {
     }
     container.appendChild(renderer.domElement);
 
-    function captureStudioPhoto() {
-        const sourceWidth = renderer.domElement.width;
-        const sourceHeight = renderer.domElement.height;
-        if (!sourceWidth || !sourceHeight) {
-            throw new Error('Layar game belum siap untuk mengambil foto.');
-        }
-
-        const width = Math.min(sourceWidth, 1280);
-        const height = Math.max(1, Math.round(sourceHeight * (width / sourceWidth)));
-        const target = new THREE.WebGLRenderTarget(width, height, { depthBuffer: true });
-        target.texture.colorSpace = THREE.SRGBColorSpace;
-        const pixels = new Uint8Array(width * height * 4);
-        const previousTarget = renderer.getRenderTarget();
-        const phoneWasVisible = handPhoneChargeGroup.visible;
-
-        try {
-            handPhoneChargeGroup.visible = false;
-            renderer.setRenderTarget(target);
-            renderer.render(scene, camera);
-            renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
-        } finally {
-            renderer.setRenderTarget(previousTarget);
-            target.dispose();
-            handPhoneChargeGroup.visible = phoneWasVisible;
-        }
-
-        const photoCanvas = document.createElement('canvas');
-        photoCanvas.width = width;
-        photoCanvas.height = height;
-        const photoContext = photoCanvas.getContext('2d');
-        if (!photoContext) {
-            throw new Error('Tidak dapat menyiapkan gambar hasil foto.');
-        }
-
-        const image = photoContext.createImageData(width, height);
-        const rowSize = width * 4;
-        for (let row = 0; row < height; row++) {
-            const sourceStart = row * rowSize;
-            const targetStart = (height - row - 1) * rowSize;
-            image.data.set(pixels.subarray(sourceStart, sourceStart + rowSize), targetStart);
-        }
-        photoContext.putImageData(image, 0, 0);
-
-        return photoCanvas.toDataURL('image/jpeg', 0.9);
-    }
-
     // CSS3D Overlay Renderer untuk memutar trailer langsung di bidang layar bioskop 3D
     const cssScene = new THREE.Scene();
     const cssRenderer = new CSS3DRenderer();
@@ -3916,7 +3870,6 @@ function getNpcReply(npc) {
         toggleDrink: () => toggleDrinkHand(),
         toggleChargingPhone: () => toggleChargingPhone(),
         setPhoneActive: (active) => { phoneUiActive = Boolean(active); },
-        captureStudioPhoto: () => captureStudioPhoto(),
         getPhoneYoutubeEmbedUrl: () => tmdbScreenState.primaryTrailerKey
             ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(tmdbScreenState.primaryTrailerKey)}?playsinline=1&rel=0&controls=1`
             : null,

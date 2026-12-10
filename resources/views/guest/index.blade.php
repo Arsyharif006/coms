@@ -278,9 +278,7 @@
                         to { opacity: 1; transform: translate(0, 0) scale(1); }
                     }
 
-                    #phone-3d-modal .phone-app-frame,
-                    #phone-3d-modal iframe,
-                    #phone-3d-modal img {
+                    #phone-3d-modal iframe {
                         touch-action: pan-y;
                     }
 
@@ -576,58 +574,28 @@
                             </div>
                         </div>
                         <div id="phone-3d-modal" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-sm p-3 sm:p-6 items-center justify-center">
-                            <div id="phone-shell" class="phone-shell rounded-[2rem] border-4 border-gold/70 bg-[#111114] p-3 shadow-2xl flex flex-col overflow-hidden">
-                                <div class="flex justify-center pb-2" aria-hidden="true">
-                                    <span class="w-16 h-1.5 rounded-full bg-neutral-700"></span>
-                                </div>
-                                <div class="flex items-center justify-between gap-2 pb-3 border-b border-borderdark">
-                                    <button type="button" id="btn-phone-home" class="hidden rounded-lg border border-borderdark px-2.5 py-1.5 text-xs text-gold hover:bg-elevated">
-                                        Aplikasi
-                                    </button>
-                                    <p id="phone-app-title" class="font-bold text-sm text-gold text-center flex-1">HP</p>
+                            <div id="phone-shell" class="phone-shell relative rounded-[3rem] border-[7px] border-[#45454b] bg-black p-2 shadow-2xl flex flex-col overflow-hidden">
+                                <div class="relative flex items-center justify-between min-h-16 px-3 pt-8 pb-2">
+                                    <span class="absolute top-0 left-1/2 -translate-x-1/2 w-36 h-7 rounded-b-2xl bg-black border-x border-b border-[#333338] flex items-center justify-center gap-2" aria-hidden="true">
+                                        <span class="w-10 h-1 rounded-full bg-[#242429]"></span>
+                                        <span class="w-2 h-2 rounded-full bg-[#101014] border border-[#27272c]"></span>
+                                    </span>
+                                    <p id="phone-app-title" class="font-bold text-sm text-white text-center flex-1">YouTube</p>
                                     <button type="button" id="btn-phone-close" aria-label="Tutup HP" title="Tutup HP"
-                                            class="w-9 h-9 rounded-full border border-gold/50 text-gold flex items-center justify-center hover:bg-gold hover:text-black">
+                                            class="w-8 h-8 rounded-full border border-white/30 text-white flex items-center justify-center hover:bg-white hover:text-black z-10">
                                         <span aria-hidden="true" class="text-xl leading-none">×</span>
                                     </button>
                                 </div>
 
-                                <div id="phone-app-home" class="flex-1 min-h-0 flex flex-col justify-center">
-                                    <p class="text-xs text-secondarytext text-center mb-5">Pilih aplikasi. Layar ini tidak menyediakan pencarian atau kolom teks.</p>
-                                    <div class="grid grid-cols-2 gap-3">
-                                        <button type="button" data-phone-app="youtube" class="rounded-2xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                            <span class="w-11 h-11 rounded-xl bg-red-600 text-white flex items-center justify-center text-lg font-bold">▶</span>
-                                            <span class="block font-semibold text-sm mt-3">YouTube</span>
-                                            <span class="block text-[11px] text-muted mt-1">Trailer film</span>
-                                        </button>
-                                        <button type="button" data-phone-app="tiktok" class="rounded-2xl border border-borderdark bg-elevated p-4 text-left hover:border-gold">
-                                            <span class="w-11 h-11 rounded-xl bg-black border border-white/20 text-white flex items-center justify-center text-lg font-bold">♪</span>
-                                            <span class="block font-semibold text-sm mt-3">TikTok</span>
-                                            <span class="block text-[11px] text-muted mt-1">Playlist publik</span>
-                                        </button>
-                                        <button type="button" data-phone-app="camera" class="rounded-2xl border border-borderdark bg-elevated p-4 text-left hover:border-gold col-span-2">
-                                            <span class="w-11 h-11 rounded-xl bg-neutral-800 text-white flex items-center justify-center">
-                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
-                                                    <path d="M14 4h-4L8 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-4l-2-3Z"/>
-                                                    <circle cx="12" cy="13" r="3"/>
-                                                </svg>
-                                            </span>
-                                            <span class="font-semibold text-sm ml-3">Kamera game</span>
-                                            <span class="text-[11px] text-muted ml-3">Ambil foto suasana bioskop</span>
-                                        </button>
+                                <div class="flex-1 min-h-0 flex flex-col overflow-hidden rounded-[2.4rem] border border-[#29292f] bg-[#0f0f0f]">
+                                    <iframe id="phone-youtube-frame" class="hidden w-full flex-1 min-h-0 border-0" title="YouTube video embed" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                                    <div id="phone-app-message" class="flex flex-1 flex-col items-center justify-center gap-3 p-5 text-center text-xs text-secondarytext">
+                                        Memuat trailer YouTube...
                                     </div>
-                                </div>
-
-                                <div id="phone-app-screen" class="hidden flex-1 min-h-0 flex-col pt-3">
-                                    <p id="phone-app-description" class="text-[11px] text-secondarytext mb-2"></p>
-                                    <div class="phone-app-frame relative flex-1 min-h-0 rounded-xl overflow-hidden bg-black border border-borderdark">
-                                        <iframe id="phone-youtube-frame" class="hidden absolute inset-0 w-full h-full border-0" title="YouTube embed" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-                                        <iframe id="phone-tiktok-frame" class="hidden absolute inset-0 w-full h-full border-0" title="TikTok embed" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-                                        <img id="phone-camera-photo" class="hidden absolute inset-0 w-full h-full object-contain bg-black" alt="Foto dari kamera game">
-                                        <p id="phone-app-message" class="absolute inset-0 flex items-center justify-center p-5 text-center text-xs text-secondarytext"></p>
-                                        <div id="phone-camera-controls" class="hidden absolute inset-x-0 bottom-3 z-10 justify-center gap-2">
-                                            <button type="button" id="btn-phone-camera-capture" class="rounded-full bg-white px-4 py-2 text-xs font-bold text-black shadow-lg">Ambil foto</button>
-                                        </div>
-                                    </div>
+                                    <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer"
+                                       class="shrink-0 border-t border-white/10 bg-[#181818] px-3 py-2.5 text-center text-[11px] font-semibold text-white hover:bg-[#242424]">
+                                        Buka YouTube penuh di tab baru ↗
+                                    </a>
                                 </div>
                             </div>
                         </div>
@@ -1217,17 +1185,8 @@
         const merchModal = document.getElementById('merch-3d-modal');
         const cafeModal = document.getElementById('cafe-3d-modal');
         const phoneModal = document.getElementById('phone-3d-modal');
-        const phoneHome = document.getElementById('phone-app-home');
-        const phoneAppScreen = document.getElementById('phone-app-screen');
-        const phoneAppTitle = document.getElementById('phone-app-title');
-        const phoneAppDescription = document.getElementById('phone-app-description');
         const phoneAppMessage = document.getElementById('phone-app-message');
         const phoneYoutubeFrame = document.getElementById('phone-youtube-frame');
-        const phoneTiktokFrame = document.getElementById('phone-tiktok-frame');
-        const phoneCameraPhoto = document.getElementById('phone-camera-photo');
-        const phoneCameraControls = document.getElementById('phone-camera-controls');
-        const phoneCameraCaptureButton = document.getElementById('btn-phone-camera-capture');
-        const phoneHomeButton = document.getElementById('btn-phone-home');
         const phoneShell = document.getElementById('phone-shell');
         const merchSelectionGrid = document.getElementById('merch-selection-grid');
         const merchInspectorPanel = document.getElementById('merch-inspector-panel');
@@ -1262,87 +1221,32 @@
             setRoundBtnActive(button, holding);
         };
 
-        const stopPhoneMedia = () => {
-            [phoneYoutubeFrame, phoneTiktokFrame].forEach((frame) => {
-                if (!frame) return;
-                frame.removeAttribute('src');
-                frame.classList.add('hidden');
-            });
-            phoneCameraPhoto?.classList.add('hidden');
-            phoneCameraPhoto?.removeAttribute('src');
-            phoneCameraControls?.classList.add('hidden');
-            if (phoneCameraCaptureButton) phoneCameraCaptureButton.textContent = 'Ambil foto';
+        const stopPhoneVideo = () => {
+            phoneYoutubeFrame?.removeAttribute('src');
+            phoneYoutubeFrame?.classList.add('hidden');
+            phoneAppMessage?.classList.remove('hidden');
+            if (phoneAppMessage) phoneAppMessage.textContent = 'Memuat trailer YouTube...';
         };
         const closePhone = () => {
             hideModal(phoneModal);
-            stopPhoneMedia();
+            stopPhoneVideo();
             phoneShell?.classList.remove('phone-opening');
-            phoneAppScreen?.classList.add('hidden');
-            phoneHome?.classList.remove('hidden');
-            phoneHomeButton?.classList.add('hidden');
-            if (phoneAppTitle) phoneAppTitle.textContent = 'HP';
             window.comsCinema3D?.setPhoneActive(false);
-        };
-        const openPhoneHome = () => {
-            stopPhoneMedia();
-            phoneAppScreen?.classList.add('hidden');
-            phoneHome?.classList.remove('hidden');
-            phoneHomeButton?.classList.add('hidden');
-            if (phoneAppTitle) phoneAppTitle.textContent = 'HP';
-        };
-        const showPhoneAppMessage = (message) => {
-            if (!phoneAppMessage) return;
-            phoneAppMessage.textContent = message;
-            phoneAppMessage.classList.remove('hidden');
-        };
-        const openPhoneApp = (app) => {
-            if (!phoneAppScreen || !phoneAppTitle || !phoneAppDescription || !phoneAppMessage) return;
-            stopPhoneMedia();
-            phoneHome?.classList.add('hidden');
-            phoneAppScreen.classList.remove('hidden');
-            phoneHomeButton?.classList.remove('hidden');
-            phoneAppMessage.classList.add('hidden');
-
-            if (app === 'youtube') {
-                phoneAppTitle.textContent = 'YouTube';
-                phoneAppDescription.textContent = 'Trailer film • kontrol langsung dari pemutar embed.';
-                const embedUrl = window.comsCinema3D?.getPhoneYoutubeEmbedUrl();
-                if (!embedUrl) {
-                    showPhoneAppMessage('Trailer YouTube film ini belum tersedia.');
-                    return;
-                }
-                phoneYoutubeFrame.src = embedUrl;
-                phoneYoutubeFrame.classList.remove('hidden');
-                return;
-            }
-
-            if (app === 'tiktok') {
-                phoneAppTitle.textContent = 'TikTok';
-                phoneAppDescription.textContent = 'Playlist publik dari pemutar resmi TikTok. Navigasi video tersedia di pemutar.';
-                phoneTiktokFrame.src = 'https://www.tiktok.com/player/v1?listType=playlist&list=7406801038122011423&controls=1&description=1&music_info=1&rel=1';
-                phoneTiktokFrame.classList.remove('hidden');
-                return;
-            }
-
-            if (app === 'camera') {
-                phoneAppTitle.textContent = 'Kamera';
-                phoneAppDescription.textContent = 'Foto diambil dari tampilan game. Arahkan pandangan sebelum membuka kamera.';
-                try {
-                    phoneCameraPhoto.src = window.comsCinema3D.captureStudioPhoto();
-                    phoneCameraPhoto.classList.remove('hidden');
-                    phoneCameraControls?.classList.remove('hidden');
-                    phoneCameraControls?.classList.add('flex');
-                    phoneAppMessage.classList.add('hidden');
-                } catch (error) {
-                    showPhoneAppMessage(error.message || 'Kamera game tidak dapat mengambil foto.');
-                }
-            }
         };
         const openPhone = () => {
             if (!phoneModal || btnPhone3d?.classList.contains('hidden')) return;
-            openPhoneHome();
+            stopPhoneVideo();
             showModal(phoneModal);
             window.comsCinema3D?.setPhoneActive(true);
+            const embedUrl = window.comsCinema3D?.getPhoneYoutubeEmbedUrl();
+            if (embedUrl && phoneYoutubeFrame) {
+                phoneYoutubeFrame.src = embedUrl;
+                phoneYoutubeFrame.classList.remove('hidden');
+                phoneAppMessage?.classList.add('hidden');
+            } else if (phoneAppMessage) {
+                phoneAppMessage.textContent = 'Trailer YouTube untuk film ini belum tersedia.';
+                phoneAppMessage.classList.remove('hidden');
+            }
             phoneShell?.classList.remove('phone-opening');
             requestAnimationFrame(() => phoneShell?.classList.add('phone-opening'));
         };
@@ -1410,22 +1314,8 @@
             openPhone();
         });
         document.getElementById('btn-phone-close')?.addEventListener('click', closePhone);
-        document.getElementById('btn-phone-home')?.addEventListener('click', openPhoneHome);
-        phoneCameraCaptureButton?.addEventListener('click', () => {
-            try {
-                phoneCameraPhoto.src = window.comsCinema3D.captureStudioPhoto();
-                phoneCameraPhoto.classList.remove('hidden');
-                phoneAppMessage?.classList.add('hidden');
-                phoneCameraCaptureButton.textContent = 'Ambil ulang';
-            } catch (error) {
-                showPhoneAppMessage(error.message || 'Foto studio tidak dapat diambil.');
-            }
-        });
         phoneModal?.addEventListener('click', (e) => {
             if (e.target === phoneModal) closePhone();
-        });
-        document.querySelectorAll('[data-phone-app]').forEach((button) => {
-            button.addEventListener('click', () => openPhoneApp(button.dataset.phoneApp));
         });
 
         window.addEventListener('coms-3d-merch-purchased', (e) => {
